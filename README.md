@@ -6,7 +6,7 @@
 **An unofficial Telegram client for iOS**
 
 Built on Telegram iOS and Swiftgram, with additional privacy controls
-and experimental Python plugin support.
+and a plugin system (JavaScript on the built-in JavaScriptCore, plus experimental Python).
 
 [Features](#features) · [Installation](#installation) · [Building](#building) · [Contributing](CONTRIBUTING.md)
 
@@ -19,28 +19,90 @@ and experimental Python plugin support.
 TrollGram is an iOS Telegram client based on the Telegram iOS codebase.
 
 The project combines selected Swiftgram features, additional privacy
-controls and an experimental Python plugin system.
+controls and a plugin system: lightweight JavaScript plugins that need no
+extra runtime, and experimental exteraGram-style Python plugins.
 
 The goal is to provide useful client-side features while keeping the
 project open to modification and community contributions.
 
 ## Features
 
-### Privacy controls
+### TrollTweaks
 
-- Anti-Delete
-- Edit History
-- Ghost Mode
-- Hide Online Status
-- Hide Read Receipts
-- Hide Typing Status
-- Hide Uploading Status
-- View Once Media
-- Copy Protected Media
+**Settings → TrollGram → TrollTweaks** holds the switches below. They ship
+enabled and work on the client side only.
+
+**Ghost Mode** (master switch; the sub-switches only act while it is on)
+
+- Hide Online Status, Read Receipts, Typing Status and Uploading Status
+- Hide Story Views: stories are not marked as seen
+- Hide Channel Post Views: channel posts are not counted as viewed by you
+
+**Saved Messages** (kept in a log on your device only, nothing is uploaded)
+
+- Save Deleted Messages: the text, sender, time and any already
+  downloaded photo, video, voice message or file of an incoming message are
+  copied before it is removed
+- Save Edit History: the text an edit replaced
+- Save Self-Destructing Media: a copy of one-time and timer media, made when
+  it is opened
+- Keep Self-Destructing Media Replayable: opening it does not start the
+  countdown
+- **Saved Messages Log**: browse the entries, copy their text, or clear the
+  log together with the saved files
+
+Deleted messages are **not** put back into the chat: the sync deletes what the
+server deleted, so the copy lives in the log. Messages you delete yourself are
+logged too until you clear it. Files are saved only if they were downloaded.
+
+**Content**
+
 - Remove Sponsored Messages
+- Copy Protected Content
 
-These features operate on the client side. They do not guarantee
-complete anonymity or protection from Telegram's servers.
+These features operate on the client side. They do not guarantee complete
+anonymity or protection from Telegram's servers, and other devices may keep
+showing a chat as unread while read receipts are hidden. Saving what others
+sent or deleted can conflict with their expectations and with the law where
+you live: use it responsibly.
+
+### JavaScript plugins
+
+JavaScript plugins run on the JavaScriptCore engine that ships with iOS:
+no embedded interpreter, no native bridge libraries, nothing extra to
+build or download. Each plugin runs in its own isolated context.
+
+- Import `.js` plugins from the Files app (**Settings → Plugins**).
+- Plugins are **off until you enable them**.
+- A plugin can declare a settings screen (switches, text fields, buttons)
+  that the app renders natively.
+- Chat commands: a plugin handles outgoing `.command args` messages and
+  can answer with text.
+- Telegram access: `TrollGram.sendMessage`, `TrollGram.getPeer`, a generic
+  `TrollGram.api(method, params)`, the Telegram **Bot API** through
+  `TrollGram.bot(token)` and a Promise-based `fetch`.
+- Plugin logs and settings are stored on the device.
+
+```js
+// ==TrollGramPlugin==
+// @name Hello
+// @version 1.0
+// ==/TrollGramPlugin==
+TrollGram.plugin({
+  commands: { ping: () => 'pong' },
+  onSend: (msg) => msg.text.replace(/\bteh\b/g, 'the'),
+  settings: [{ type: 'switch', key: 'loud', title: 'Loud mode', default: false }]
+});
+```
+
+The full API is in [`Swiftgram/JSPlugins/README.md`](Swiftgram/JSPlugins/README.md);
+runnable samples are in `Swiftgram/JSPlugins/examples`. Peers are numeric ids
+(users `id`, groups `-id`, channels `-100id`) or `"me"`. Modifying a message
+drops its formatting. Run the tests (Node.js 18+, no device needed):
+
+```bash
+node --test Swiftgram/JSPlugins/tests/prelude.test.js
+```
 
 ### Python plugins
 
@@ -48,7 +110,8 @@ TrollGram runs exteraGram-style Python 3.11 plugins on an embedded
 interpreter. It implements the parts of the plugin API that make sense on
 iOS and reports the rest instead of failing silently.
 
-- Import `.py` plugins from the Files app.
+- Import `.plugin` (exteraGram) or `.py` plugins from the Files app. exteraGram
+  plugins are plain Python source, so they run as they are.
 - Plugins are **off until you enable them**; they start on the first
   message you send after launching the app.
 - Plugin metadata (`__id__`, `__name__`, `__author__`, `__version__`) is
@@ -63,8 +126,10 @@ Supported API:
 | --- | --- |
 | Lifecycle | `on_plugin_load`, `on_plugin_unload` |
 | Outgoing text messages | `add_on_send_message_hook` with `HookResult(strategy=CANCEL / MODIFY / MODIFY_FINAL)` and priorities |
-| Settings | `get_setting`, `set_setting`, `export_settings`, `import_settings`, `ui.settings` widgets (values are stored; the widgets are not rendered yet) |
+| Settings | `get_setting`, `set_setting`, `export_settings`, `import_settings`; `ui.settings` widgets (`Header`, `Switch`, `Input`, `EditText`, `Selector`, `Text`) are rendered natively on the plugin's Settings screen |
 | Client | `client_utils.send_text`, `send_message` (text only), `run_on_queue`, `ui.bulletin.BulletinHelper` toasts |
+
+Writing plugins: [`Swiftgram/PythonPlugins/README.md`](Swiftgram/PythonPlugins/README.md).
 
 Not supported on iOS (these raise `UnsupportedOnIOS`, which shows up in the
 plugin log): hooks on Telegram API requests and updates, Android/Java
@@ -80,8 +145,9 @@ Default directories:
 | Plugins | `Documents/Plugins` |
 | Plugin data and settings | `Documents/PluginsData` |
 
-Only install plugins from sources you trust. Python plugins execute
-code within the application environment and may access available data.
+Only install plugins from sources you trust. Plugins execute code within
+the application environment and may access available data; JavaScript
+plugins can also make network requests and send messages as you.
 
 Run the plugin runtime tests (no device needed):
 
@@ -130,13 +196,22 @@ python3 build-system/setup_python.py
 
 ### Build
 
+The bundled fake profiles belong to another bundle id, so retarget them
+first (the last of these steps imports a self-signed certificate into your
+keychain). The result is meant to be re-signed before installation.
+
 ```bash
+BUNDLE_ID="$(python3 -c 'import json;print(json.load(open("build-system/appstore-configuration.json"))["bundle_id"])')"
+FAKE_CODESIGNING="$(mktemp -d)/fake-codesigning"
+python3 build-system/fix_fake_profiles.py --bundle-id "$BUNDLE_ID" --out "$FAKE_CODESIGNING"
+python3 build-system/Make/ImportCertificates.py --path "$FAKE_CODESIGNING/certs"
+
 python3 build-system/Make/Make.py \
   --cacheDir="$HOME/bazel-cache" \
   --bazelUserRoot="$HOME/bazel-trollgram" \
   build \
   --configurationPath=build-system/appstore-configuration.json \
-  --codesigningInformationPath=build-system/fake-codesigning \
+  --codesigningInformationPath="$FAKE_CODESIGNING" \
   --configuration=release_arm64 \
   --buildNumber=1000 \
   --skipDsym \
@@ -170,6 +245,9 @@ them the build keeps the bundled `api_id` 8 -- Telegram's own App Store
 application -- and no login code is delivered to this build at all, neither
 by SMS nor as an in-app message.
 
+See [docs/SECRETS.md](docs/SECRETS.md) for every secret, where to get it
+and how to add it.
+
 Do not publish certificates, provisioning profiles or passwords
 in the repository.
 
@@ -177,8 +255,9 @@ in the repository.
 
 | Path | Description |
 | --- | --- |
-| `Swiftgram/SGTrollPrivacy` | Privacy-related interface and features |
-| `Swiftgram/SGTrollPrivacyCore` | Privacy feature implementation |
+| `Swiftgram/SGTrollPrivacy` | TrollTweaks keys, defaults and groups (the screen is `SGSettingsUI/Sources/TrollTweaksController.swift`) |
+| `Swiftgram/SGTrollPrivacyCore` | Mirrors the TrollTweaks values into TelegramCore (`TrollPrivacyRuntime`, `TrollMessageArchive`) |
+| `Swiftgram/JSPlugins` | JavaScript plugin host (JavaScriptCore): Swift runtime, SDK prelude, examples, tests |
 | `Swiftgram/PythonPlugins` | Python plugin host: Swift runtime, SDK modules (`stdlib/`), tests |
 | `Swiftgram/SGTrollPluginsUI` | Plugin management interface |
 | `Swiftgram/SGSettingsUI` | Application settings |
@@ -190,9 +269,9 @@ TrollGram builds on the work of several open-source projects:
 
 - [Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS)
 - [Swiftgram](https://github.com/Swiftgram/Telegram-iOS)
-- [exteraGram](https://github.com/exteraSquad/exteraGram)
+- [exteraGram](https://github.com/exteraSquad/exteraGram) (plugin API design)
 
-Thanks to their developers and contributors.
+Thanks to their developers and contributors. See [CONTRIBUTORS.md](CONTRIBUTORS.md).
 
 ## Disclaimer
 
@@ -206,7 +285,7 @@ Telegram is a trademark of its respective owner.
 ## License
 
 TrollGram is distributed under the GNU General Public License,
-version 2 or, at your option, any later version.
+version 2 or, at your option, any later version. See [LICENSE](LICENSE).
 
 Some third-party components may be distributed under different
 licenses. See their respective license files.

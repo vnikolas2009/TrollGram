@@ -52,6 +52,50 @@ When submitting such changes, explain:
 
 Do not describe client-side privacy features as providing complete anonymity.
 
+## TrollTweaks
+
+A switch needs four things, and `python3 -m unittest discover -s Swiftgram/SGTrollPrivacy/tests` checks they stay
+in step:
+
+1. A key in `TrollPrivacyOptions.Key` and a `Row` in one of its groups (that is the whole screen: no UI code per
+   switch). Features ship enabled; list a key in `defaultValues` only to change that.
+2. A mirror line in `TrollPrivacyBootstrap.mirror()` and a flag plus accessor in `TrollPrivacyRuntime`, which is the
+   only thing TelegramCore reads.
+3. The hook at its one choke point in TelegramCore, written as an early `if TrollPrivacyRuntime.<flag>`.
+4. A line in the README group.
+
+Do not change what state sync stores (`State/CLAUDE.md`): hooks there may only add side effects such as a log entry,
+and the same commit updates `docs/state-sync.md`.
+
+## JavaScript plugins
+
+The JavaScript host lives in `Swiftgram/JSPlugins` and uses the system
+JavaScriptCore framework; do not add an embedded engine or native bridge.
+
+- `Sources/JSPrelude.swift` holds the JavaScript SDK (`TrollGram`, `fetch`,
+  timers) as a raw string literal. It is the only copy: the tests extract it.
+- `Sources/JSPluginManager.swift` discovers plugins, owns one `JSContext` per
+  plugin, exposes the natives and stores settings.
+- `Sources/JSPluginsRuntime.swift` is the small surface the app uses.
+  Account-bound work (sending, peer lookup, alerts) is installed as handlers
+  by `submodules/TelegramUI/Sources/TrollPluginsBridge.swift`.
+- `tests/prelude.test.js` runs the prelude under Node with a mocked
+  `__native`. Run it before opening a pull request:
+
+```bash
+node --test Swiftgram/JSPlugins/tests/prelude.test.js
+```
+
+Guidelines:
+
+- Plugins must stay disabled until the user enables them.
+- Expose new capabilities as a `__native` function plus a documented
+  `TrollGram.*` wrapper; plugins must not get raw file or process access.
+- Keep plugin-visible peer ids Bot-API style (they must fit a JS number).
+- Document API changes in `Swiftgram/JSPlugins/README.md` and the README.
+- Note in the pull request whether the Swift part was built, since it needs
+  macOS and Xcode.
+
 ## Python plugins
 
 The plugin runtime lives in `Swiftgram/PythonPlugins`:
@@ -74,6 +118,8 @@ python3 -m unittest discover -s Swiftgram/PythonPlugins/tests
 Guidelines:
 
 - Follow the exteraGram API names and behavior where iOS can support them.
+  exteraGram `.plugin` files are Python source and must keep loading unchanged.
+- Document SDK changes in `Swiftgram/PythonPlugins/README.md`.
 - A feature that cannot work on iOS must raise `UnsupportedOnIOS`
   (`trollgram_bridge.unsupported(...)`), never silently do nothing.
 - Plugin calls that reach Telegram or the UI are queued as actions in

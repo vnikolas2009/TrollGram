@@ -1,40 +1,29 @@
 ---
-name: "\U0001F41E Bug Report"
-about: "Report a bug if something isn't working as expected in Telegram Messenger for iOS."
+name: "Bug report / Сообщение об ошибке"
+about: "Something in TrollGram does not work as expected / Что-то в TrollGram работает не так"
 title: ""
 labels: bug
 assignees: ""
 ---
 
-<!-- Thanks for reporting issues of Telegram Messenger for iOS! 
-This is a bug report template. Please, be as descriptive as possible. Issues lacking detail, or for any other reason than to report a bug, may be closed without action.
+<!-- English or Russian. Можно писать по-русски.
+Remove personal data, phone numbers, API hashes and private chats. / Удалите личные данные. -->
 
-First, complete the checklist by replacing the empty checkboxes [] with checked ones [x]. -->
+### Description / Описание
 
-### Checklist
-- [ ] I am reporting an issue in existing functionality that does not work as intended
-- [ ] I've searched for existing [GitHub issues](https://github.com/telegrammessenger/Telegram-iOS/issues)
+### Steps to reproduce / Шаги воспроизведения
+1.
+2.
 
-### Description
-Describe the issue that you are experiencing
+### Expected / Ожидалось
 
-### Expected Behavior
-Tell us what should happen
+### Actual / Получилось
 
-### Actual Behavior
-Tell us what happens instead
+### Environment / Окружение
+- Device / Устройство:
+- iOS:
+- TrollGram version or commit / Версия или коммит:
+- Install method / Способ установки (TrollStore, sideload, ...):
+- Plugin, if related / Плагин, если связано:
 
-### Steps to Reproduce
-1. 
-2. 
-3. 
-
-### Screenshots and Videos 
-Remove, if not applicable
-
-### Environment
-**Device:** `iPhone/iPad X`
-
-**iOS version**: `13.X`
-
-**App version:** `7.X`
+### Logs or screenshots / Логи или скриншоты

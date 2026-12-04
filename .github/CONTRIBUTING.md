@@ -11,7 +11,7 @@ reason in the pull request.
 
 ## Before you start
 
-1.  Read the [README](README.md) to understand the project and its
+1.  Read the [README](../README.md) to understand the project and its
     current limitations.
 2.  Search [open and closed
     issues](https://github.com/vnikolas2009/TrollGram/issues) before
@@ -42,7 +42,7 @@ files. Keep the diff as small as the task allows.
 
 ## Development setup
 
-Use the toolchain versions listed in [`versions.json`](versions.json).
+Use the toolchain versions listed in [`versions.json`](../versions.json).
 The build uses macOS, Xcode, Python and Bazel.
 
 ``` bash
@@ -58,7 +58,7 @@ git submodule update --init --recursive
 ```
 
 The current unsigned release build command is documented in the
-[README](README.md). A successful build is useful, but it does not
+[README](../README.md). A successful build is useful, but it does not
 replace testing the actual behaviour on a device.
 
 ## Branches and commits
