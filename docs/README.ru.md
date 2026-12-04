@@ -144,13 +144,22 @@ python3 build-system/setup_python.py
 
 ### Сборка
 
+Встроенные тестовые профили выписаны на другой bundle id, поэтому сначала их
+нужно перенастроить (третья команда добавляет самоподписанный сертификат в
+связку ключей). Перед установкой результат нужно переподписать.
+
 ```bash
+BUNDLE_ID="$(python3 -c 'import json;print(json.load(open("build-system/appstore-configuration.json"))["bundle_id"])')"
+FAKE_CODESIGNING="$(mktemp -d)/fake-codesigning"
+python3 build-system/fix_fake_profiles.py --bundle-id "$BUNDLE_ID" --out "$FAKE_CODESIGNING"
+python3 build-system/Make/ImportCertificates.py --path "$FAKE_CODESIGNING/certs"
+
 python3 build-system/Make/Make.py \
   --cacheDir="$HOME/bazel-cache" \
   --bazelUserRoot="$HOME/bazel-trollgram" \
   build \
   --configurationPath=build-system/appstore-configuration.json \
-  --codesigningInformationPath=build-system/fake-codesigning \
+  --codesigningInformationPath="$FAKE_CODESIGNING" \
   --configuration=release_arm64 \
   --buildNumber=1000 \
   --skipDsym \

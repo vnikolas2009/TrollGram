@@ -6,11 +6,13 @@ on:
       - "Swiftgram/SGTrollPrivacy/**"
       - "Swiftgram/SGTrollPrivacyCore/**"
       - "Swiftgram/PythonPlugins/**"
+      - "submodules/TelegramCore/Sources/**"
   pull_request:
     paths:
       - "Swiftgram/SGTrollPrivacy/**"
       - "Swiftgram/SGTrollPrivacyCore/**"
       - "Swiftgram/PythonPlugins/**"
+      - "submodules/TelegramCore/Sources/**"
 
 jobs:
   test:
