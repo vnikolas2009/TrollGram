@@ -48,6 +48,7 @@ class BazelCommandLine:
         self.skip_dsym = False
         self.custom_target = None
         self.continue_on_error = False
+        self.disable_extensions = False
         self.show_actions = False
         self.enable_sandbox = False
         self.disable_provisioning_profiles = False
@@ -323,6 +324,8 @@ class BazelCommandLine:
             combined_arguments += ['--keep_going']
         if self.show_actions:
             combined_arguments += ['--subcommands']
+        if self.disable_extensions:
+            combined_arguments += ['--//Telegram:disableExtensions']
 
         # MARK: Swiftgram
         if self.bazel_profile is not None:
@@ -698,6 +701,7 @@ def build(bazel, arguments):
 
     bazel_command_line.set_split_swiftmodules(arguments.enableParallelSwiftmoduleGeneration)
     bazel_command_line.set_skip_dsym(getattr(arguments, 'skipDsym', False))
+    bazel_command_line.disable_extensions = getattr(arguments, 'disableExtensions', False)
 
     bazel_command_line.invoke_build()
 
@@ -1075,6 +1079,12 @@ if __name__ == '__main__':
     )
 
     buildParser = subparsers.add_parser('build', help='Build the app')
+    buildParser.add_argument(
+        '--disableExtensions',
+        action='store_true',
+        default=False,
+        help='Build the app without its extensions (faster).'
+    )
     buildParser.add_argument(
         '--buildNumber',
         required=True,
