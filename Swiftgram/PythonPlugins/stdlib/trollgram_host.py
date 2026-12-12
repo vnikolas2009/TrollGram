@@ -1,7 +1,7 @@
 """TrollGram plugin host: discovery, lifecycle and hook dispatch.
 
-The Swift side talks to this module through one function, `call(payload_b64, result_path)`:
-the payload is base64 JSON `{"op": ..., ...}` and the JSON result (including the actions
+The Swift side talks to this module through one function, `call_file(request_path, result_path)`:
+the request file holds JSON `{"op": ..., ...}` and the JSON result (including the actions
 plugins queued, see `trollgram_bridge`) is written to `result_path`. Only
 `PyRun_SimpleString` is needed on the native side.
 
@@ -9,7 +9,6 @@ Ops: `sync` (discover + load the enabled set), `send_hook`, `run_scheduled`, `pi
 """
 
 import ast
-import base64
 import importlib.util
 import json
 import os
@@ -282,10 +281,11 @@ def handle_request(request):
     raise ValueError("unknown op %r" % (op,))
 
 
-def call(payload_b64, result_path):
+def call_file(request_path, result_path):
     """Entry point used by Swift. Never raises; failures are reported in the result."""
     try:
-        request = json.loads(base64.b64decode(payload_b64).decode("utf-8"))
+        with open(request_path, "r", encoding="utf-8") as source:
+            request = json.load(source)
         result = handle_request(request)
         result["ok"] = True
     except BaseException as problem:

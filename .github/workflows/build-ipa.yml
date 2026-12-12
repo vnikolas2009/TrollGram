@@ -309,20 +309,17 @@ jobs:
           cp -R "$APP_DIR" "$RUNNER_TEMP/Payload/TrollGram.app"
           rm -f "$RUNNER_TEMP/Payload/TrollGram.app/embedded.mobileprovision"
 
-          # Python.framework is a dylib, so it has to live in Frameworks/.
-          # rules_apple may already embed it; only copy when it is missing.
-          PY_FRAMEWORK="$SOURCE_DIR/third-party/python/Python.xcframework/ios-arm64/Python.framework"
-          if [ -d "$PY_FRAMEWORK" ] && [ ! -d "$RUNNER_TEMP/Payload/TrollGram.app/Frameworks/Python.framework" ]; then
-            mkdir -p "$RUNNER_TEMP/Payload/TrollGram.app/Frameworks"
-            cp -R "$PY_FRAMEWORK" "$RUNNER_TEMP/Payload/TrollGram.app/Frameworks/"
-          fi
-
-          # Verify the plugin stdlib actually made it into the bundle.
-          if [ -f "$RUNNER_TEMP/Payload/TrollGram.app/python.zip" ]; then
-            echo "python.zip bundled: $(du -h "$RUNNER_TEMP/Payload/TrollGram.app/python.zip" | cut -f1)"
-          else
-            echo "warning: python.zip is missing from the app bundle" >&2
-          fi
+          # Python.framework and the extension modules are loaded at run time, so
+          # nothing in the Bazel graph embeds them. Without them plugins are dead,
+          # hence a missing piece fails the build.
+          APP="$RUNNER_TEMP/Payload/TrollGram.app"
+          mkdir -p "$APP/Frameworks"
+          rm -rf "$APP/Frameworks/Python.framework" "$APP/Frameworks/python-dynload"
+          cp -R "$SOURCE_DIR/third-party/python/Python.xcframework/ios-arm64/Python.framework" "$APP/Frameworks/"
+          cp -R "$SOURCE_DIR/third-party/python/dynload" "$APP/Frameworks/python-dynload"
+          test -f "$APP/Frameworks/Python.framework/Python"
+          test -f "$APP/python.zip"
+          ls "$APP/Frameworks/python-dynload" | grep -q '^binascii\.'
 
           cd "$RUNNER_TEMP"
           zip -qry TrollGram.ipa Payload

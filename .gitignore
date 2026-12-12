@@ -101,6 +101,7 @@ Swiftgram/PythonPlugins/**/__pycache__/
 # TrollGram: generated Python runtime (build-system/setup_python.py)
 /third-party/python/Python.xcframework/
 /third-party/python/resources/
+/third-party/python/dynload/
 /build/python-ios/
 *.log
 
