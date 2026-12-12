@@ -51,7 +51,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/in" && cd "$RUNNER_TEMP/in"
           TAG="${{ github.event.inputs.tag }}"
           if [ -z "$TAG" ]; then
-            TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 1 --json tagName --jq '.[0].tagName // ""')
+            TAG=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')
           fi
           if [ -n "$TAG" ] && gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'TrollGram.ipa' --clobber; then
             echo "TAG=$TAG" >> "$GITHUB_ENV"

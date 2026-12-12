@@ -15,6 +15,16 @@ on:
         required: false
         default: true
         type: boolean
+      extensions:
+        description: "Build app extensions (push previews, share, widgets). Off = faster"
+        required: false
+        default: true
+        type: boolean
+      require_own_api:
+        description: "Fail at once if TG_API_ID / TG_API_HASH are missing"
+        required: false
+        default: true
+        type: boolean
       keep_going:
         description: "Keep going after a compile error (slower, but reports more errors per run)"
         required: false
@@ -30,7 +40,7 @@ permissions:
 
 concurrency:
   group: ipa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   # Build straight from the checkout: an extra copy of the tree cost several
@@ -39,6 +49,7 @@ env:
   BAZEL_USER_ROOT: /private/var/tmp/_bazel_trollgram
   BUILD_CACHE_DIR: /Users/Shared/trollgram-bazel-cache
   BUILD_LOG: /Users/Shared/trollgram-build.log
+  CACHE_TAG: bazel-cache
 
 jobs:
   build:
@@ -60,6 +71,52 @@ jobs:
           # full history of the main repo plus all submodules is the slowest
           # part of the setup.
           fetch-depth: "1"
+
+      # A login code is only delivered to the app the code belongs to. The
+      # bundled api_id is 8, Telegram's own iOS application: the servers treat
+      # that handshake as Telegram and push the code to the official App Store
+      # build, so a fork built with it receives nothing at all - no SMS, no
+      # in-app message. A fork must log in under its own application, which is
+      # registered at https://my.telegram.org/apps and put in these secrets.
+      # The identity is used only for this login handshake; sessions that are
+      # already authorised keep working.
+      - name: Log in under this fork's own api_id
+        id: api_credentials
+        timeout-minutes: 5
+        env:
+          OWN_API_ID: ${{ secrets.TG_API_ID || vars.TG_API_ID || secrets.TELEGRAM_API_ID || secrets.API_ID }}
+          OWN_API_HASH: ${{ secrets.TG_API_HASH || vars.TG_API_HASH || secrets.TELEGRAM_API_HASH || secrets.API_HASH }}
+          REQUIRE_OWN_API: ${{ github.event.inputs.require_own_api || 'false' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$OWN_API_ID" ] || [ -z "$OWN_API_HASH" ]; then
+            MESSAGE="TG_API_ID / TG_API_HASH are empty. Add them in Settings -> Secrets and variables -> Actions -> Repository secrets (not Environment, Codespaces or Dependabot secrets)."
+            if [ "$REQUIRE_OWN_API" = "true" ]; then
+              echo "::error::$MESSAGE"
+              exit 1
+            fi
+            echo "::warning::$MESSAGE This build keeps api_id 8 and will receive no login code."
+            exit 0
+          fi
+          python3 - "$OWN_API_ID" "$OWN_API_HASH" <<'PY'
+          import json, sys
+
+          api_id, api_hash = sys.argv[1].strip(), sys.argv[2].strip()
+          if not api_id.isdigit():
+              sys.exit("TG_API_ID must be the numeric api_id from my.telegram.org, got %r" % api_id)
+          if len(api_hash) != 32 or any(character not in "0123456789abcdef" for character in api_hash.lower()):
+              sys.exit("TG_API_HASH must be the 32-character api_hash from my.telegram.org")
+
+          path = "build-system/appstore-configuration.json"
+          with open(path, encoding="utf-8") as handle:
+              configuration = json.load(handle)
+          configuration["api_id"] = api_id
+          configuration["api_hash"] = api_hash
+          with open(path, "w", encoding="utf-8") as handle:
+              json.dump(configuration, handle, indent="\t")
+              handle.write("\n")
+          print("login api_id: %s (the fork's own application)" % api_id)
+          PY
 
       - name: Free disk space
         timeout-minutes: 20
@@ -136,21 +193,35 @@ jobs:
           set -x
           touch "$BUILD_LOG"
 
-      # Only the action/repository cache is persisted: it is what makes a
-      # re-run cheap. The Bazel output base is several extra GB and would push
-      # the entry over the 10 GB per-repository cache limit.
-      #
-      # restore/save are separate steps so that a failed build still warms the
-      # cache for the next attempt (actions/cache only saves on success).
+      # The Bazel cache is about 10 GB, more than actions/cache can hold, so it
+      # is stored as zstd parts attached to a pre-release: no total size limit,
+      # each asset only has to stay under 2 GB.
       - name: Restore Bazel cache
-        id: bazel-cache
         timeout-minutes: 30
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ env.BUILD_CACHE_DIR }}
-          key: bazel-v2-${{ runner.os }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'versions.json') }}-${{ github.run_id }}
-          restore-keys: |
-            bazel-v2-${{ runner.os }}-
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          mkdir -p "$BUILD_CACHE_DIR"
+          command -v zstd >/dev/null || brew install zstd
+          PARTS=$(gh release view "$CACHE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null | sort || true)
+          if [ -n "$PARTS" ]; then
+            # Streamed straight into tar, so the archive never takes disk space.
+            if for part in $PARTS; do
+                 gh release download "$CACHE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$part" -O - || exit 1
+               done | zstd -d -T0 | tar -xf - -C "$BUILD_CACHE_DIR"; then
+              echo "Cache restored: $(du -sh "$BUILD_CACHE_DIR" | cut -f1)"
+            else
+              echo "::warning::Cache archive is damaged, building from scratch"
+              rm -rf "$BUILD_CACHE_DIR"; mkdir -p "$BUILD_CACHE_DIR"
+            fi
+          else
+            echo "No saved cache yet, this build fills it"
+          fi
+          df -h /
+          # Bazel bumps the mtime of every entry it hits; anything still older
+          # than this marker after the build is dead weight.
+          touch "$RUNNER_TEMP/cache-marker"
 
       - name: Compute version
         timeout-minutes: 10
@@ -164,46 +235,6 @@ jobs:
           echo "BUILD_NUMBER=$((GITHUB_RUN_NUMBER + OFFSET))" >> "$GITHUB_ENV"
           echo "XCODE_VERSION=$XCODE_VERSION" >> "$GITHUB_ENV"
           echo "CONFIGURATION=${{ github.event.inputs.configuration || 'release_arm64' }}" >> "$GITHUB_ENV"
-
-      # A login code is only delivered to the app the code belongs to. The
-      # bundled api_id is 8, Telegram's own iOS application: the servers treat
-      # that handshake as Telegram and push the code to the official App Store
-      # build, so a fork built with it receives nothing at all - no SMS, no
-      # in-app message. A fork must log in under its own application, which is
-      # registered at https://my.telegram.org/apps and put in these secrets.
-      # The identity is used only for this login handshake; sessions that are
-      # already authorised keep working.
-      - name: Log in under this fork's own api_id
-        id: api_credentials
-        timeout-minutes: 5
-        env:
-          OWN_API_ID: ${{ secrets.TG_API_ID }}
-          OWN_API_HASH: ${{ secrets.TG_API_HASH }}
-        run: |
-          set -euo pipefail
-          if [ -z "$OWN_API_ID" ] || [ -z "$OWN_API_HASH" ]; then
-            echo "::warning::TG_API_ID / TG_API_HASH are not set, so this build keeps api_id 8 and will receive no login code. Register an application at https://my.telegram.org/apps (platform: other) and add its api_id and api_hash as the TG_API_ID / TG_API_HASH secrets."
-            exit 0
-          fi
-          python3 - "$OWN_API_ID" "$OWN_API_HASH" <<'PY'
-          import json, sys
-
-          api_id, api_hash = sys.argv[1].strip(), sys.argv[2].strip()
-          if not api_id.isdigit():
-              sys.exit("TG_API_ID must be the numeric api_id from my.telegram.org, got %r" % api_id)
-          if len(api_hash) != 32 or any(character not in "0123456789abcdef" for character in api_hash.lower()):
-              sys.exit("TG_API_HASH must be the 32-character api_hash from my.telegram.org")
-
-          path = "build-system/appstore-configuration.json"
-          with open(path, encoding="utf-8") as handle:
-              configuration = json.load(handle)
-          configuration["api_id"] = api_id
-          configuration["api_hash"] = api_hash
-          with open(path, "w", encoding="utf-8") as handle:
-              json.dump(configuration, handle, indent="\t")
-              handle.write("\n")
-          print("login api_id: %s (the fork's own application)" % api_id)
-          PY
 
       - name: Build app (unsigned)
         timeout-minutes: 300
@@ -228,6 +259,9 @@ jobs:
             --enableParallelSwiftmoduleGeneration
             --bazelProfile="$RUNNER_TEMP/bazel-profile.json"
           )
+          if [ "${{ github.event.inputs.extensions }}" = "false" ]; then
+            EXTRA_ARGS+=(--disableExtensions)
+          fi
           if [ "${{ github.event.inputs.keep_going }}" = "true" ]; then
             EXTRA_ARGS+=(--continueOnError)
           fi
@@ -452,27 +486,34 @@ jobs:
               || echo "::error::could not comment on the build log issue"
           fi
 
-      # Persist the action/repository cache even when the build fails, so the
-      # next attempt starts warm instead of recompiling everything.
-      - name: Measure Bazel cache
-        id: cache_size
-        if: always()
-        timeout-minutes: 10
-        run: |
-          SIZE_KB=$(du -sk "$BUILD_CACHE_DIR" 2>/dev/null | cut -f1)
-          SIZE_KB=${SIZE_KB:-0}
-          echo "Bazel cache: $((SIZE_KB / 1024)) MB"
-          if [ "$SIZE_KB" -gt 8388608 ]; then
-            echo "::warning::Bazel cache is larger than 8 GB - not uploaded to stay under the repository cache limit"
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-
+      # Also after a failed or cancelled build: whatever compiled is reused.
       - name: Save Bazel cache
-        if: always() && steps.cache_size.outputs.ok == 'true' && steps.bazel-cache.outputs.cache-hit != 'true'
-        timeout-minutes: 30
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ env.BUILD_CACHE_DIR }}
-          key: ${{ steps.bazel-cache.outputs.cache-primary-key }}
+        if: always()
+        timeout-minutes: 40
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [ -f "$RUNNER_TEMP/cache-marker" ] || exit 0
+          [ -d "$BUILD_CACHE_DIR/ac" ] || { echo "Nothing to save"; exit 0; }
+          echo "Before pruning: $(du -sh "$BUILD_CACHE_DIR" | cut -f1)"
+          # Prune only after a complete build, otherwise entries the build did
+          # not reach yet would be thrown away.
+          if [ "${{ job.status }}" = "success" ]; then
+            find "$BUILD_CACHE_DIR/ac" "$BUILD_CACHE_DIR/cas" -type f ! -newer "$RUNNER_TEMP/cache-marker" -delete
+            echo "After pruning: $(du -sh "$BUILD_CACHE_DIR" | cut -f1)"
+          fi
+          # The output base is not needed any more and frees disk for the archive.
+          sudo rm -rf "$BAZEL_USER_ROOT"
+          OUT="$RUNNER_TEMP/cache-ul"
+          rm -rf "$OUT"; mkdir -p "$OUT"
+          tar -cf - -C "$BUILD_CACHE_DIR" . | zstd -T0 -3 | split -b 1900m - "$OUT/bazel.tar.zst."
+          rm -rf "$BUILD_CACHE_DIR"
+          ls -lh "$OUT"
+          gh release view "$CACHE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$CACHE_TAG" --repo "$GITHUB_REPOSITORY" --prerelease --latest=false \
+              --title "Build cache (do not delete)" --notes "Bazel cache used by CI. Not an app release."
+          for name in $(gh release view "$CACHE_TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name'); do
+            gh release delete-asset "$CACHE_TAG" "$name" --repo "$GITHUB_REPOSITORY" --yes
+          done
+          gh release upload "$CACHE_TAG" "$OUT"/bazel.tar.zst.* --repo "$GITHUB_REPOSITORY" --clobber
