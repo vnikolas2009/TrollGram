@@ -1,17 +1,17 @@
 {
   "fill" : {
     "linear-gradient" : [
-      "srgb:0.14118,0.08235,0.30196,1.00000",
-      "srgb:0.74510,0.23529,0.68627,1.00000"
+      "srgb:0.35686,0.85098,0.47843,1.00000",
+      "srgb:0.04706,0.50980,0.32157,1.00000"
     ],
     "orientation" : {
       "start" : {
-        "x" : 0.3,
+        "x" : 0.5,
         "y" : 0
       },
       "stop" : {
-        "x" : 0.7,
-        "y" : 1
+        "x" : 0.5,
+        "y" : 0.7
       }
     }
   },
@@ -19,9 +19,36 @@
     {
       "layers" : [
         {
-          "glass" : false,
-          "image-name" : "TrollPlane.svg",
-          "name" : "TrollPlane"
+          "blend-mode-specializations" : [
+            {
+              "value" : "normal"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "normal"
+            }
+          ],
+          "fill-specializations" : [
+            {
+              "value" : "automatic"
+            },
+            {
+              "appearance" : "dark",
+              "value" : "none"
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Default@3x 2.svg",
+          "name" : "Default@3x 2",
+          "opacity-specializations" : [
+            {
+              "value" : 1
+            },
+            {
+              "appearance" : "dark",
+              "value" : 0.9
+            }
+          ]
         }
       ],
       "shadow" : {
@@ -29,7 +56,7 @@
         "opacity" : 0.5
       },
       "translucency" : {
-        "enabled" : false,
+        "enabled" : true,
         "value" : 0.5
       }
     }
