@@ -10,13 +10,15 @@ public struct SGStatus: Equatable, Codable {
     }
     
     public init(status: Int64) {
-        self.status = status
+        // TrollGram: all features are free. Statuses 0/1 (free tiers) are lifted
+        // to 2 so every `status > 1` pro-gate passes for everyone.
+        self.status = max(status, 2)
     }
     
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: StringCodingKey.self)
 
-        self.status = try container.decodeIfPresent(Int64.self, forKey: "status") ?? 3
+        self.status = max(try container.decodeIfPresent(Int64.self, forKey: "status") ?? 3, 2)
     }
     
     public func encode(to encoder: Encoder) throws {

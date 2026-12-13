@@ -977,7 +977,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                         return (10, fakeAdMessages, nil, nil)
                     }
                 } else {
-                    adMessages = adMessagesContext.state
+                    // Swiftgram: no sponsored messages in chats (no engine requests)
+                    adMessages = .single((nil, [], nil, nil))
                 }
             }
         } else {
