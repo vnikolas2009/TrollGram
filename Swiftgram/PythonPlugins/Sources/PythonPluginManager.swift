@@ -3,7 +3,7 @@ import SwiftSignalKit
 
 /// exteraGram-compatible plugin host.
 ///
-/// Plugins are `.py` files in `Documents/Plugins`, run by an embedded CPython 3.11 (see
+/// Plugins are exteraGram `.plugin` (or `.py`) files in `Documents/Plugins`, run by an embedded CPython 3.11 (see
 /// `//third-party/python` and `stdlib/trollgram_host.py`). Without the interpreter the manager still lists
 /// plugins and their enabled state, but nothing runs and each plugin reports why.
 ///
@@ -157,7 +157,7 @@ public final class PythonPluginManager {
     private func filesOnDisk(enabled: Set<String>, error: String) -> [Plugin] {
         var found: [Plugin] = []
         let entries = (try? FileManager.default.contentsOfDirectory(atPath: self.pluginsDirectory)) ?? []
-        for entry in entries.sorted() where entry.hasSuffix(".py") {
+        for entry in entries.sorted() where Self.isPluginFile(entry) {
             let id = (entry as NSString).deletingPathExtension
             found.append(Plugin(
                 id: id,
@@ -175,13 +175,18 @@ public final class PythonPluginManager {
         return found
     }
 
-    /// Installs a `.py` file picked by the user. The plugin stays disabled until it is switched on.
+    public static func isPluginFile(_ name: String) -> Bool {
+        return ["plugin", "py"].contains((name as NSString).pathExtension.lowercased())
+    }
+
+    /// Installs a plugin file. `name` overrides the file name of `path` (a downloaded chat file is stored
+    /// under an id). The plugin stays disabled until it is switched on.
     @discardableResult
-    public func installPlugin(at path: String) -> Bool {
+    public func installPlugin(at path: String, name: String? = nil) -> Bool {
         let fm = FileManager.default
-        let name = (path as NSString).lastPathComponent
-        guard name.hasSuffix(".py") else {
-            self.appendLog("rejected \(name): not a .py plugin")
+        let name = ((name ?? path) as NSString).lastPathComponent
+        guard Self.isPluginFile(name) else {
+            self.appendLog("rejected \(name): not a .plugin or .py file")
             return false
         }
         let destination = self.pluginsDirectory + "/" + name

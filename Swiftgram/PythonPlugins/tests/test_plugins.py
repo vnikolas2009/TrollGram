@@ -284,5 +284,42 @@ class PeerTest(unittest.TestCase):
         self.assertIsNone(peer_utils.to_plugin_id(peer_utils.make_packed(3, 5)))
 
 
+class ExteraPluginTests(unittest.TestCase):
+    def test_plugin_file_with_android_imports_loads_and_hooks(self):
+        directory = tempfile.mkdtemp()
+        with open(os.path.join(directory, "demo.plugin"), "w", encoding="utf-8") as handle:
+            handle.write('''
+from java import dynamic_proxy
+from java.util import ArrayList
+from org.telegram.ui.ActionBar import AlertDialog
+from android.view import View
+from base_plugin import BasePlugin, HookResult, HookStrategy
+from markdown_utils import parse_markdown
+
+__id__ = "demo_plugin"
+__name__ = "Demo"
+
+class Listener(dynamic_proxy(View.OnClickListener)):
+    pass
+
+class Demo(BasePlugin):
+    def on_plugin_load(self):
+        self.add_on_send_message_hook()
+
+    def on_send_message_hook(self, account, params):
+        if params.message == ".java":
+            ArrayList()
+        params.message = parse_markdown("**hi** [x](https://e.org)").text
+        return HookResult(strategy=HookStrategy.MODIFY, params=params)
+''')
+        status = host.sync(directory, ["demo_plugin"])[0]
+        self.assertTrue(status["loaded"], status["error"])
+        self.assertIn("Android classes", status["unsupported"][0])
+        self.assertEqual(host.dispatch_send_message(0, 1, "a")["message"], "hi x (https://e.org)")
+        # Using an Android class fails that call only; the message goes out unchanged.
+        self.assertEqual(host.dispatch_send_message(0, 1, ".java")["action"], "pass")
+        host.sync(directory, [])
+
+
 if __name__ == "__main__":
     unittest.main()

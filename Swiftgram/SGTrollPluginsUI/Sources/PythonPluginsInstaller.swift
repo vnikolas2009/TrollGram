@@ -10,9 +10,10 @@ public final class PythonPluginsInstaller {
 
     public init() {}
 
-    /// Presents a Files picker filtered to `.py` and installs the selection.
+    /// Presents a Files picker and installs the selection. It is not filtered by type: iOS reserves
+    /// `.plugin` for its own bundle type, so `installPlugin` checks the extension instead.
     public func present(from context: AccountContext) {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.trollPythonScript], asCopy: true)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
         picker.allowsMultipleSelection = true
         picker.shouldShowFileExtensions = true
 
@@ -25,14 +26,6 @@ public final class PythonPluginsInstaller {
         self.delegate = delegate
 
         context.sharedContext.mainWindow?.presentNative(picker)
-    }
-}
-
-extension UTType {
-    /// `public.python-script` is not exposed by every SDK version, so the type
-    /// is derived from the file extension instead of hardcoding an identifier.
-    public static var trollPythonScript: UTType {
-        return UTType(filenameExtension: "py") ?? .plainText
     }
 }
 

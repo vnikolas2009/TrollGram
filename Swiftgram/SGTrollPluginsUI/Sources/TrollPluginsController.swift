@@ -178,7 +178,7 @@ public func trollPluginsController(context: AccountContext) -> ViewController {
 
         entries.append(.header(id: nextId(), text: "PLUGINS DIRECTORY"))
         entries.append(.notice(id: nextId(), text: PythonPluginManager.shared.pluginsDirectoryPath))
-        entries.append(.importPlugin(id: nextId(), text: "Import .py File"))
+        entries.append(.importPlugin(id: nextId(), text: "Import .plugin File"))
         entries.append(.notice(id: nextId(), text: "Plugins are off until you turn them on. A plugin is code that runs inside the app with its permissions, so only enable plugins you trust."))
         if !PythonPluginsRuntime.isPluginHostAvailable {
             entries.append(.notice(id: nextId(), text: "This build has no Python runtime, so plugins cannot run."))
