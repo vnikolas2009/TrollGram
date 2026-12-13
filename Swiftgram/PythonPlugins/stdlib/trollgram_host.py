@@ -9,12 +9,14 @@ Ops: `sync` (discover + load the enabled set), `send_hook`, `run_scheduled`, `pi
 """
 
 import ast
+import importlib.machinery
 import importlib.util
 import json
 import os
 import sys
 import traceback
 
+import android_stubs
 import base_plugin
 import trollgram_bridge
 from base_plugin import BasePlugin, HookStrategy
@@ -27,6 +29,14 @@ _META_KEYS = (
 _ID_CHARS = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-")
 
 _records = {}
+
+PLUGIN_EXTENSIONS = (".plugin", ".py")
+
+android_stubs.install()
+# iOS gives OpenSSL no CA store; use the bundled one for `ssl` / `urllib`.
+_CA_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "certifi", "cacert.pem")
+if os.path.isfile(_CA_FILE):
+    os.environ.setdefault("SSL_CERT_FILE", _CA_FILE)
 
 
 class SendMessageParams:
@@ -49,6 +59,7 @@ class Record:
         self.module = None
         self.instance = None
         self.loaded = False
+        self.android = []
         self.module_name = "trollgram_plugin_" + plugin_id.replace("-", "_")
 
     def status(self):
@@ -58,6 +69,8 @@ class Record:
                 unsupported = self.instance.unsupported_features
             except Exception:
                 unsupported = []
+        if self.android:
+            unsupported = unsupported + ["Android classes " + ", ".join(self.android[:5])]
         return {
             "id": self.id,
             "path": self.path,
@@ -124,10 +137,10 @@ def discover(directory):
     except OSError:
         entries = []
     for entry in entries:
-        if not entry.endswith(".py"):
+        stem, extension = os.path.splitext(entry)
+        if extension.lower() not in PLUGIN_EXTENSIONS:
             continue
         path = os.path.join(directory, entry)
-        stem = entry[:-3]
         try:
             mtime = os.path.getmtime(path)
             with open(path, "r", encoding="utf-8") as handle:
@@ -171,10 +184,14 @@ def load(record):
         record.error = "needs Python packages that cannot be installed on iOS: " + ", ".join(map(str, missing))
         return
     try:
-        spec = importlib.util.spec_from_file_location(record.module_name, record.path)
+        # An explicit source loader: Python does not know the `.plugin` extension.
+        loader = importlib.machinery.SourceFileLoader(record.module_name, record.path)
+        spec = importlib.util.spec_from_file_location(record.module_name, record.path, loader=loader)
         module = importlib.util.module_from_spec(spec)
         sys.modules[record.module_name] = module
+        android_stubs.imported.clear()
         spec.loader.exec_module(module)
+        record.android = sorted(android_stubs.imported)
         plugin_class = None
         for value in vars(module).values():
             if isinstance(value, type) and issubclass(value, BasePlugin) and value is not BasePlugin \

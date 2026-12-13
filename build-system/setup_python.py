@@ -15,6 +15,9 @@ Usage:
 """
 
 import argparse
+import hashlib
+import io
+import json
 import os
 import shutil
 import sys
@@ -33,11 +36,41 @@ RESOURCES = os.path.join(THIRD_PARTY, "resources")
 STDLIB_ZIP = os.path.join(RESOURCES, "python.zip")
 DYNLOAD = os.path.join(THIRD_PARTY, "dynload")
 
+# Pure-Python libraries that exteraGram plugins expect to be present.
+PACKAGES = {
+    "requests": "2.32.3",
+    "urllib3": "2.2.3",
+    "idna": "3.10",
+    "certifi": "2024.8.30",
+    "charset-normalizer": "3.4.0",
+    "beautifulsoup4": "4.12.3",
+    "soupsieve": "2.6",
+}
+
 
 def download(url, destination):
     print("Downloading", url)
     with urllib.request.urlopen(url, timeout=600) as response, open(destination, "wb") as handle:
         shutil.copyfileobj(response, handle)
+
+
+def add_packages(archive):
+    """Adds the pinned pure-Python wheels to the archive root; returns the number of files."""
+    count = 0
+    for name, version in sorted(PACKAGES.items()):
+        with urllib.request.urlopen("https://pypi.org/pypi/%s/%s/json" % (name, version), timeout=120) as response:
+            files = json.load(response)["urls"]
+        wheel = next(item for item in files if item["filename"].endswith("py3-none-any.whl"))
+        with urllib.request.urlopen(wheel["url"], timeout=600) as response:
+            data = response.read()
+        if hashlib.sha256(data).hexdigest() != wheel["digests"]["sha256"]:
+            raise RuntimeError("checksum mismatch for " + wheel["filename"])
+        with zipfile.ZipFile(io.BytesIO(data)) as source:
+            for entry in source.namelist():
+                if not entry.endswith("/"):
+                    archive.writestr(entry, source.read(entry))
+                    count += 1
+    return count
 
 
 def build_stdlib_zip(stdlib_source):
@@ -70,6 +103,8 @@ def build_stdlib_zip(stdlib_source):
                     relative = os.path.relpath(full_path, sdk_source)
                     archive.write(full_path, relative)
                     count += 1
+
+        count += add_packages(archive)
 
     size_mb = os.path.getsize(STDLIB_ZIP) / (1024 * 1024)
     print("Packed %d stdlib files into %s (%.1f MB)" % (count, STDLIB_ZIP, size_mb))

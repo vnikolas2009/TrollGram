@@ -28,6 +28,7 @@ import StoryContainerScreen
 import WallpaperGalleryScreen
 import BrowserUI
 import PeerMessagesMediaPlaylist
+import PythonPlugins
 
 func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
     var story: TelegramMediaStory?
@@ -237,6 +238,11 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                 if immediateShare {
                     let controller = params.context.sharedContext.makeShareScreen(context: params.context, params: ShareControllerParams(subject: .media(.standalone(media: file), nil), immediateExternalShare: true))
                     params.present(controller, nil, .window(.root))
+                } else if let fileName = file.fileName, fileName.lowercased().hasSuffix(".plugin"), let path = params.context.account.postbox.mediaBox.completedResourcePath(file.resource) {
+                    // TrollGram: an exteraGram plugin received in a chat. Installing does not enable it.
+                    params.present(textAlertController(context: params.context, title: "Install plugin?", text: "\(fileName)\n\nA plugin is code that runs inside the app with its permissions. Install only plugins you trust, then turn it on in TrollGram Plugins.", actions: [TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}), TextAlertAction(type: .defaultAction, title: "Install", action: {
+                        _ = PythonPluginManager.shared.installPlugin(at: path, name: fileName)
+                    })]), nil, .window(.root))
                 } else if let rootController = params.navigationController?.view.window?.rootViewController {
                     let proceed = {
                         let canShare = !params.message.isCopyProtected() && !params.copyProtected
