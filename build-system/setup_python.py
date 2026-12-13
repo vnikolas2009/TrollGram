@@ -3,7 +3,7 @@
 
 Produces:
 
-  third-party/python/Python.xcframework    linked into the app (device + simulator)
+  third-party/python/Python.xcframework    copied into the app by the release workflow
   third-party/python/resources/python.zip  stdlib, unzipped on first launch
 
 The stdlib ships as a single zip because Bazel flattens resource filegroups:
@@ -31,6 +31,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 THIRD_PARTY = os.path.join(ROOT, "third-party", "python")
 RESOURCES = os.path.join(THIRD_PARTY, "resources")
 STDLIB_ZIP = os.path.join(RESOURCES, "python.zip")
+DYNLOAD = os.path.join(THIRD_PARTY, "dynload")
 
 
 def download(url, destination):
@@ -112,6 +113,13 @@ def main():
             print("python3.11 stdlib not found in", framework, file=sys.stderr)
             sys.exit(1)
         build_stdlib_zip(stdlib_source)
+
+        # Device extension modules, without CPython's own test helpers.
+        dynload_source = os.path.join(framework, "ios-arm64", "lib-arm64", "python3.11", "lib-dynload")
+        if os.path.isdir(DYNLOAD):
+            shutil.rmtree(DYNLOAD)
+        shutil.copytree(dynload_source, DYNLOAD, ignore=shutil.ignore_patterns("_test*", "_xx*", "xx*", "_ctypes_test*"))
+        print("Installed %d extension modules into %s" % (len(os.listdir(DYNLOAD)), DYNLOAD))
 
 
 if __name__ == "__main__":

@@ -233,7 +233,7 @@ def nested_bundles(app_path):
             if name.endswith((".framework", ".appex")):
                 found.append(os.path.join(directory, name))
         for name in filenames:
-            if name.endswith(".dylib"):
+            if name.endswith((".dylib", ".so")):
                 found.append(os.path.join(directory, name))
     found.sort(key=lambda item: item.count(os.sep), reverse=True)
     return found

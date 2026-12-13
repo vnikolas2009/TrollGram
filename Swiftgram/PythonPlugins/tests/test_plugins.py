@@ -1,6 +1,5 @@
 """Host-side tests for the plugin runtime: `python3 -m unittest discover -s Swiftgram/PythonPlugins/tests`."""
 
-import base64
 import json
 import os
 import shutil
@@ -205,7 +204,10 @@ class HostTest(unittest.TestCase):
         out = os.path.join(self.dir, "result.json")
 
         def run(request):
-            host.call(base64.b64encode(json.dumps(request).encode()).decode(), out)
+            source = out + ".request"
+            with open(source, "w", encoding="utf-8") as handle:
+                json.dump(request, handle)
+            host.call_file(source, out)
             with open(out) as handle:
                 return json.load(handle)
 
