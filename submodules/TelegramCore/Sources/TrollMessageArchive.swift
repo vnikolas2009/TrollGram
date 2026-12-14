@@ -18,10 +18,48 @@ public final class TrollMessageArchive {
         public let text: String
         public let kind: String
         public let savedAt: Int32
+        /// Absent in archives written by earlier builds.
+        public let namespace: Int32?
     }
 
     private let queue = DispatchQueue(label: "app.trollgram.ios.archive")
     private let fileURL: URL
+    private let cacheLock = NSLock()
+    /// Deleted cloud messages: peerId -> messageId -> entry. Loaded on first use.
+    private var deletedCache: [Int64: [Int32: Entry]]?
+
+    /// The per-chat switch wins over the global Anti-Delete flag once the user has set it.
+    public static func isAntiDeleteEnabled(peerId: Int64) -> Bool {
+        let defaults = UserDefaults(suiteName: "app.trollgram.ios.privacy") ?? .standard
+        return (defaults.object(forKey: "tg_privacy_antidelete_peer_\(peerId)") as? Bool) ?? TrollPrivacyRuntime.antiDeleteEnabled
+    }
+
+    public func deletedEntry(peerId: Int64, messageId: Int32) -> Entry? {
+        return self.deletedEntries(peerId: peerId)[messageId]
+    }
+
+    public func deletedEntries(peerId: Int64) -> [Int32: Entry] {
+        self.cacheLock.lock()
+        defer { self.cacheLock.unlock() }
+        self.loadCacheIfNeeded()
+        return self.deletedCache?[peerId] ?? [:]
+    }
+
+    /// Must be called with `cacheLock` held.
+    private func loadCacheIfNeeded() {
+        if self.deletedCache != nil {
+            return
+        }
+        self.deletedCache = [:]
+        self.cache(self.queue.sync { self.load() })
+    }
+
+    /// Must be called with `cacheLock` held.
+    private func cache(_ entries: [Entry]) {
+        for entry in entries where entry.kind == "deleted" && (entry.namespace ?? Namespaces.Message.Cloud) == Namespaces.Message.Cloud {
+            self.deletedCache?[entry.peerId, default: [:]][entry.messageId] = entry
+        }
+    }
 
     private init() {
         let documents = NSSearchPathForDirectoriesInDomains(.documentDirectory, .userDomainMask, true).first ?? NSTemporaryDirectory()
@@ -45,10 +83,16 @@ public final class TrollMessageArchive {
                 authorId: message.author?.id.toInt64(),
                 text: message.text,
                 kind: "deleted",
-                savedAt: Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
+                savedAt: Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970),
+                namespace: message.id.namespace
             ))
         }
         if !entries.isEmpty {
+            // Cached before the transaction commits, so the history update already sees it.
+            self.cacheLock.lock()
+            self.loadCacheIfNeeded()
+            self.cache(entries)
+            self.cacheLock.unlock()
             self.append(entries)
         }
     }
@@ -65,7 +109,8 @@ public final class TrollMessageArchive {
             authorId: message.author?.id.toInt64(),
             text: previousText,
             kind: "edited",
-            savedAt: Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
+            savedAt: Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970),
+            namespace: message.id.namespace
         )])
     }
 
@@ -91,6 +136,9 @@ public final class TrollMessageArchive {
     }
 
     public func clear() {
+        self.cacheLock.lock()
+        self.deletedCache = [:]
+        self.cacheLock.unlock()
         self.queue.async {
             try? FileManager.default.removeItem(at: self.fileURL)
         }

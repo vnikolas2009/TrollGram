@@ -2286,7 +2286,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 }
                                 
                 let previousChatHistoryEntriesForViewState = chatHistoryEntriesForViewState.with({ $0 })
-                let (filteredEntries, updatedChatHistoryEntriesForViewState) = chatHistoryEntriesForView(
+                let (loadedEntries, updatedChatHistoryEntriesForViewState) = chatHistoryEntriesForView(
                     currentState: previousChatHistoryEntriesForViewState,
                     context: context,
                     location: chatLocation,
@@ -2315,6 +2315,11 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     isMusicPlaylist: isMusicPlaylist,
                     pinToTopStableId: pinToTopStableId
                 )
+                var ghostPeerId: EnginePeer.Id?
+                if mode == .bubbles, tag == nil, subject == nil, !reverse, !historyAppearsCleared, case let .peer(peerId) = chatLocation {
+                    ghostPeerId = peerId
+                }
+                let filteredEntries = trollGhostEntries(loadedEntries, view: view, peerId: ghostPeerId, accountPeerId: context.account.peerId, presentationData: chatPresentationData)
                 let lastHeaderId = filteredEntries.last.flatMap { listMessageDateHeaderId(timestamp: $0.index.timestamp) } ?? 0
                 let processedView = ChatHistoryView(originalView: view, filteredEntries: filteredEntries, associatedData: associatedData, lastHeaderId: lastHeaderId, id: id, locationInput: update.2, ignoreMessagesInTimestampRange: update.3, ignoreMessageIds: update.4)
                 let previousValueAndVersion = previousView.swap((processedView, update.1, selectedMessages, allAdMessages.version))
@@ -5825,4 +5830,60 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.listView.scrollGestureHostView.addGestureRecognizer(recognizer)
     }
 
+}
+
+/// Puts archived (deleted) messages back between the loaded ones as local-only ghosts.
+private func trollGhostEntries(_ entries: [ChatHistoryEntry], view: MessageHistoryView, peerId: EnginePeer.Id?, accountPeerId: EnginePeer.Id, presentationData: ChatPresentationData) -> [ChatHistoryEntry] {
+    guard let peerId, !view.isLoading, let first = view.entries.first, let last = view.entries.last, TrollMessageArchive.isAntiDeleteEnabled(peerId: peerId.toInt64()) else {
+        return entries
+    }
+    let archived = TrollMessageArchive.shared.deletedEntries(peerId: peerId.toInt64())
+    if archived.isEmpty {
+        return entries
+    }
+    // Only fill the loaded window; open-ended sides only when no more history exists there.
+    let lowerBound: Int32 = (view.earlierId == nil && !view.holeEarlier) ? Int32.min : first.message.timestamp
+    let upperBound: Int32 = (view.laterId == nil && !view.holeLater) ? Int32.max : last.message.timestamp
+
+    var peers: [EnginePeer.Id: EngineRawPeer] = [:]
+    var loadedIds = Set<EngineMessage.Id>()
+    for entry in view.entries {
+        loadedIds.insert(entry.message.id)
+        for (id, peer) in entry.message.peers {
+            peers[id] = peer
+        }
+        if let author = entry.message.author {
+            peers[author.id] = author
+        }
+    }
+
+    var result = entries
+    for archivedEntry in archived.values {
+        let id = EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: archivedEntry.messageId)
+        if archivedEntry.date < lowerBound || archivedEntry.date > upperBound || loadedIds.contains(id) {
+            continue
+        }
+        let author = archivedEntry.authorId.flatMap { peers[EnginePeer.Id($0)] }
+        var messagePeers = SimpleDictionary<EnginePeer.Id, EngineRawPeer>()
+        if let chatPeer = peers[peerId] {
+            messagePeers[chatPeer.id] = chatPeer
+        }
+        if let author {
+            messagePeers[author.id] = author
+        }
+        let flags: MessageFlags = archivedEntry.authorId == accountPeerId.toInt64() ? [] : [.Incoming]
+        let message = EngineRawMessage(
+            // The high bit keeps ghosts clear of Postbox's sequential stable ids.
+            stableId: 0x80000000 | UInt32(bitPattern: archivedEntry.messageId),
+            stableVersion: 0, id: id, globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil,
+            timestamp: archivedEntry.date, flags: flags, tags: [], globalTags: [], localTags: [], customTags: [],
+            forwardInfo: nil, author: author,
+            text: archivedEntry.text.isEmpty ? "[вложение]" : archivedEntry.text,
+            attributes: [], media: [], peers: messagePeers, associatedMessages: SimpleDictionary(),
+            associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:]
+        )
+        let ghost: ChatHistoryEntry = .MessageEntry(message, presentationData, true, nil, .none, ChatMessageEntryAttributes())
+        result.insert(ghost, at: result.firstIndex(where: { ghost < $0 }) ?? result.endIndex)
+    }
+    return result
 }

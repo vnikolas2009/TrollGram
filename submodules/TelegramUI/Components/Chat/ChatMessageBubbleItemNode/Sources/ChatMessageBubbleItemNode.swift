@@ -943,6 +943,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     private var currentSwipeToReplyTranslation: CGFloat = 0.0
     
     private var appliedItem: ChatMessageItem?
+    private var trollGhostBadgeLabel: UILabel?
     private var appliedForwardInfo: ChatMessageAppliedForwardInfo?
     private var disablesComments = true
     
@@ -4400,6 +4401,32 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         })
     }
     
+    /// Dims a message restored from the deleted-messages archive and labels it.
+    private func updateTrollGhost(message: Message, incoming: Bool, backgroundFrame: CGRect, width: CGFloat) {
+        let isGhost = message.id.namespace == Namespaces.Message.Cloud && TrollMessageArchive.shared.deletedEntry(peerId: message.id.peerId.toInt64(), messageId: message.id.id) != nil
+        self.mainContainerNode.alpha = isGhost ? 0.4 : 1.0
+        guard isGhost else {
+            self.trollGhostBadgeLabel?.removeFromSuperview()
+            self.trollGhostBadgeLabel = nil
+            return
+        }
+        let label: UILabel
+        if let current = self.trollGhostBadgeLabel {
+            label = current
+        } else {
+            label = UILabel()
+            label.text = "удалено"
+            label.font = UIFont.systemFont(ofSize: 11.0)
+            label.textColor = .gray
+            self.trollGhostBadgeLabel = label
+            self.view.addSubview(label)
+        }
+        label.sizeToFit()
+        let size = label.bounds.size
+        let x = incoming ? backgroundFrame.maxX + 4.0 : backgroundFrame.minX - size.width - 4.0
+        label.frame = CGRect(origin: CGPoint(x: max(2.0, min(x, width - size.width - 2.0)), y: backgroundFrame.minY + 4.0), size: size)
+    }
+    
     private static func applyLayout(selfReference: Weak<ChatMessageBubbleItemNode>,
         _ animation: ListViewItemUpdateAnimation,
         _ synchronousLoads: Bool,
@@ -4509,6 +4536,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         strongSelf.mainContextSourceNode.frame = CGRect(origin: CGPoint(), size: layout.contentSize)
         strongSelf.mainContextSourceNode.contentNode.frame = CGRect(origin: CGPoint(), size: layout.contentSize)
         strongSelf.contentContainersWrapperNode.frame = CGRect(origin: CGPoint(), size: layout.contentSize)
+        
+        strongSelf.updateTrollGhost(message: item.message, incoming: incoming, backgroundFrame: backgroundFrame, width: params.width)
         
         strongSelf.appliedItem = item
         strongSelf.appliedForwardInfo = ChatMessageAppliedForwardInfo(messageId: item.content.firstMessage.id, source: forwardSource, authorSignature: forwardAuthorSignature)

@@ -24,6 +24,23 @@ public enum TrollPrivacyOptions {
         defaults.synchronize()
     }
 
+    private static func antiDeleteKey(peerId: Int64) -> String {
+        return "tg_privacy_antidelete_peer_\(peerId)"
+    }
+
+    /// Per-chat "keep deleted messages"; follows the global flag until set.
+    public static func antiDelete(peerId: Int64) -> Bool {
+        let key = antiDeleteKey(peerId: peerId)
+        if defaults.object(forKey: key) == nil {
+            return flag("tg_privacy_anti_delete")
+        }
+        return defaults.bool(forKey: key)
+    }
+
+    public static func setAntiDelete(peerId: Int64, _ value: Bool) {
+        setFlag(antiDeleteKey(peerId: peerId), value)
+    }
+
     public static var rows: [(key: String, title: String)] {
         return [
             ("tg_privacy_anti_delete", "Anti-Delete Messages"),

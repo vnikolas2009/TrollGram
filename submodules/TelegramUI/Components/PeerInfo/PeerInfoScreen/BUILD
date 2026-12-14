@@ -9,6 +9,7 @@ sgdeps = [
     "//Swiftgram/SGRegDate:SGRegDate",
     "//Swiftgram/SGRegDateScheme:SGRegDateScheme",
     "//Swiftgram/SGDebugUI:SGDebugUI",
+    "//Swiftgram/SGTrollPrivacy:SGTrollPrivacy",
 ]
 #
 # MARK: Swiftgram

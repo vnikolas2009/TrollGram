@@ -1,5 +1,6 @@
 import SGSimpleSettings
 import SGStrings
+import SGTrollPrivacy
 import CountrySelectionUI
 import Foundation
 import UIKit
@@ -138,6 +139,16 @@ func sgPeerInfoProfileItems(nearestChatParticipant: (String?, Int32?), data: Pee
         items.append(PeerInfoScreenLabeledValueItem(id: itemId, label: i18n("MutualContact.Label", presentationData.strings.baseLanguageCode), text: "", action: nil, longTapAction: { _ in }, requestLayout: { _ in
             interaction.requestLayout(false)
         }))
+        itemId += 1
+    }
+
+    if let peer = data.peer, !isMyProfile {
+        let peerId = peer.id.toInt64()
+        items.append(PeerInfoScreenSwitchItem(id: itemId, text: "Сохранять удалённые сообщения", value: TrollPrivacyOptions.antiDelete(peerId: peerId), toggled: { value in
+            TrollPrivacyOptions.setAntiDelete(peerId: peerId, value)
+            interaction.requestLayout(false)
+        }))
+        itemId += 1
     }
 
     return items
