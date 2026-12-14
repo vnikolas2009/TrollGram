@@ -6,11 +6,11 @@
 
 **🇬🇧 English** · [🇷🇺 Русский](docs/README.ru.md)
 
-<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?style=for-the-badge&color=f4622f"></a>
-<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-000000?style=for-the-badge&logo=apple"></a>
-<a href="https://swift.org"><img alt="Swift" src="https://img.shields.io/badge/Swift-F05138?style=for-the-badge&logo=swift&logoColor=white"></a>
-<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-blue?style=for-the-badge"></a>
-<a href="https://t.me/TrollCerts"><img alt="Telegram" src="https://img.shields.io/badge/channel-%40TrollCerts-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?style=for-the-badge&color=00c853&labelColor=06140b"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-00c853?style=for-the-badge&logo=apple&labelColor=06140b"></a>
+<a href="https://swift.org"><img alt="Swift" src="https://img.shields.io/badge/built_with-Swift-00c853?style=for-the-badge&logo=swift&logoColor=00ff66&labelColor=06140b"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-00c853?style=for-the-badge&labelColor=06140b"></a>
+<a href="https://t.me/TrollCerts"><img alt="Telegram" src="https://img.shields.io/badge/channel-%40TrollCerts-00c853?style=for-the-badge&logo=telegram&logoColor=00ff66&labelColor=06140b"></a>
 
 [Features](#-features) · [Installation](#-installation) · [Building](#-building) · [Community](#-community) · [Credits](#-credits)
 
@@ -111,7 +111,7 @@ Without your own `api_id` and `api_hash`, the login code is **not delivered** to
 
 <div align="center">
 
-<a href="https://t.me/TrollCerts"><img alt="TrollCerts on Telegram" src="https://img.shields.io/badge/Telegram_channel-%40TrollCerts-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+<a href="https://t.me/TrollCerts"><img alt="TrollCerts on Telegram" src="https://img.shields.io/badge/Telegram_channel-%40TrollCerts-00c853?style=for-the-badge&logo=telegram&logoColor=00ff66&labelColor=06140b"></a>
 
 **[t.me/TrollCerts](https://t.me/TrollCerts)**
 

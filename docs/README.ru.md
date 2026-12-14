@@ -6,11 +6,11 @@
 
 [🇬🇧 English](../README.md) · **🇷🇺 Русский**
 
-<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?style=for-the-badge&color=f4622f"></a>
-<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-000000?style=for-the-badge&logo=apple"></a>
-<a href="https://swift.org"><img alt="Swift" src="https://img.shields.io/badge/Swift-F05138?style=for-the-badge&logo=swift&logoColor=white"></a>
-<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-blue?style=for-the-badge"></a>
-<a href="https://t.me/TrollCerts"><img alt="Telegram" src="https://img.shields.io/badge/канал-%40TrollCerts-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?style=for-the-badge&color=00c853&labelColor=06140b"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-00c853?style=for-the-badge&logo=apple&labelColor=06140b"></a>
+<a href="https://swift.org"><img alt="Swift" src="https://img.shields.io/badge/built_with-Swift-00c853?style=for-the-badge&logo=swift&logoColor=00ff66&labelColor=06140b"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-00c853?style=for-the-badge&labelColor=06140b"></a>
+<a href="https://t.me/TrollCerts"><img alt="Telegram" src="https://img.shields.io/badge/канал-%40TrollCerts-00c853?style=for-the-badge&logo=telegram&logoColor=00ff66&labelColor=06140b"></a>
 
 [Возможности](#-возможности) · [Установка](#-установка) · [Сборка](#-сборка) · [Сообщество](#-сообщество) · [Благодарности](#-благодарности)
 
@@ -111,7 +111,7 @@ Workflow: [`.github/workflows/build-ipa.yml`](../.github/workflows/build-ipa.yml
 
 <div align="center">
 
-<a href="https://t.me/TrollCerts"><img alt="TrollCerts в Telegram" src="https://img.shields.io/badge/Telegram_канал-%40TrollCerts-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+<a href="https://t.me/TrollCerts"><img alt="TrollCerts в Telegram" src="https://img.shields.io/badge/Telegram_канал-%40TrollCerts-00c853?style=for-the-badge&logo=telegram&logoColor=00ff66&labelColor=06140b"></a>
 
 **[t.me/TrollCerts](https://t.me/TrollCerts)**
 
