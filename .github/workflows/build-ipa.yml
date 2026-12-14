@@ -56,10 +56,6 @@ jobs:
     name: Build TrollGram.ipa
     runs-on: macos-latest
     timeout-minutes: 360
-    env:
-      P12_BASE64: ${{ secrets.P12_BASE64 }}
-      P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-      PROFILE_BASE64: ${{ secrets.MOBILEPROVISION_BASE64 }}
 
     steps:
       - name: Checkout
@@ -240,7 +236,7 @@ jobs:
           # rules_apple refuses to build a device configuration without provisioning profiles, and Make.py
           # only picks up a profile whose app id starts with <team_id>.<bundle_id> from
           # appstore-configuration.json. The bundled fake profiles are for ph.telegra.Telegraph, so
-          # retarget them to the configured bundle id. The IPA is re-signed later (sign_ipa.py).
+          # retarget them to the configured bundle id. The published IPA is unsigned.
           BUNDLE_ID="$(python3 -c 'import json;print(json.load(open("build-system/appstore-configuration.json"))["bundle_id"])')"
           FAKE_CODESIGNING="$RUNNER_TEMP/fake-codesigning"
           rm -rf "$FAKE_CODESIGNING"
@@ -307,53 +303,6 @@ jobs:
           echo "IPA_SIZE=$(du -h TrollGram.ipa | cut -f1)" >> "$GITHUB_ENV"
           ls -lh TrollGram.ipa
 
-      # Optional: sign the IPA with the certificate from the repository
-      # secrets. The build itself stays green when signing cannot work - the
-      # unsigned IPA is still published, and TrollStore installs it as is. A
-      # failure still has to be visible, though: `continue-on-error` used to
-      # turn this step into a success, which is why a run could report
-      # "Success" while the app was never signed.
-      - name: Sign IPA with personal certificate
-        id: sign
-        if: env.P12_BASE64 != '' && env.PROFILE_BASE64 != ''
-        timeout-minutes: 20
-        env:
-          # Through the environment, so no command line (or `set -x` trace)
-          # can print the password.
-          SIGN_P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-        run: |
-          set -o pipefail
-          printf '%s' "$P12_BASE64" | openssl base64 -d -A > "$RUNNER_TEMP/cert.p12"
-          printf '%s' "$PROFILE_BASE64" | openssl base64 -d -A > "$RUNNER_TEMP/profile.mobileprovision"
-          if python3 build-system/sign_ipa.py \
-            --input "$RUNNER_TEMP/TrollGram.ipa" \
-            --output "$RUNNER_TEMP/TrollGram-signed.ipa" \
-            --p12 "$RUNNER_TEMP/cert.p12" \
-            --password "$SIGN_P12_PASSWORD" \
-            --profile "$RUNNER_TEMP/profile.mobileprovision" \
-            2>&1 | tee "$RUNNER_TEMP/sign.log"; then
-            echo "signed=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Signing failed; publishing the unsigned IPA only. The reason is in the annotations below."
-            echo "signed=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Report signing failure
-        if: always() && steps.sign.outcome != 'success'
-        timeout-minutes: 5
-        run: |
-          if [ -z "$P12_BASE64" ] || [ -z "$PROFILE_BASE64" ]; then
-            echo "::warning::P12_BASE64 / MOBILEPROVISION_BASE64 are not set, so the IPA is published unsigned."
-            exit 0
-          fi
-          if [ -f "$RUNNER_TEMP/sign.log" ]; then
-            tail -n 40 "$RUNNER_TEMP/sign.log" | while IFS= read -r line; do
-              echo "::warning::sign: $(printf '%s' "$line" | cut -c1-900)"
-            done
-          else
-            echo "::warning::sign: the signing step failed before producing a log"
-          fi
-
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         timeout-minutes: 20
@@ -392,17 +341,10 @@ jobs:
           TAG="${{ steps.release_meta.outputs.tag }}"
           TITLE="TrollGram ${TAG#v}"
           FILES=("$RUNNER_TEMP/TrollGram.ipa")
-          SIGNED_NOTE=""
-          if [ -f "$RUNNER_TEMP/TrollGram-signed.ipa" ]; then
-            FILES+=("$RUNNER_TEMP/TrollGram-signed.ipa")
-            SIGNED_NOTE="
-          TrollGram-signed.ipa is signed with the repository certificate and a
-          provisioning profile, use it for Sideloadly / AltStore."
-          fi
           NOTES="TrollGram ${TAG#v} (Telegram $APP_VERSION, build $BUILD_NUMBER, $IPA_SIZE).
 
           TrollGram.ipa is unsigned: install it with TrollStore.
-          No provisioning profile is embedded.${SIGNED_NOTE}"
+          No provisioning profile is embedded."
 
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "$TAG" "${FILES[@]}" --clobber --repo "$GITHUB_REPOSITORY"

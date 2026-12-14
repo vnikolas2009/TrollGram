@@ -42,12 +42,7 @@ TrollGram is an iOS Telegram client built on **Telegram iOS** and **Swiftgram**,
 
 **1.** Open [**Releases**](https://github.com/vnikolas2009/TrollGram/releases/latest).
 
-**2.** Pick a file:
-
-| File | For |
-| :--- | :--- |
-| `TrollGram.ipa` | Unsigned. TrollStore (supported iOS versions only) or your own signing |
-| `TrollGram-signed.ipa` | Signed with the repository certificate and profile |
+**2.** Download `TrollGram.ipa`. It is **unsigned**: use TrollStore (supported iOS versions only) or sign it with your own certificate.
 
 **3.** Install it with your signing tool. Requirements depend on the signing method and your iOS version.
 
@@ -83,8 +78,6 @@ Add these under **Settings → Secrets and variables → Actions**:
 | Secret | Purpose |
 | :--- | :--- |
 | `TG_API_ID`, `TG_API_HASH` | Your own app from [my.telegram.org/apps](https://my.telegram.org/apps) |
-| `P12_BASE64`, `P12_PASSWORD` | Signing certificate (optional) |
-| `MOBILEPROVISION_BASE64` | Provisioning profile (optional) |
 
 Without your own `api_id` and `api_hash`, the login code is **not delivered** to the built app.
 
