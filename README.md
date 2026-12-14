@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner-en.svg" alt="TrollGram — an unofficial Telegram client for iOS" width="100%">
+<img src="docs/images/banner-binary-en.svg" alt="TrollGram — an unofficial Telegram client for iOS" width="100%">
 
 <br><br>
 

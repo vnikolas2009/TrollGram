@@ -366,13 +366,19 @@ jobs:
       - name: Determine release tag
         id: release_meta
         timeout-minutes: 5
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -x
+          set -exo pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
             echo "publish=true" >> "$GITHUB_OUTPUT"
           else
-            echo "tag=v$APP_VERSION-$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+            # TrollGram releases are numbered v1.1, v1.2, ... independently of
+            # the Telegram version the app reports to the servers.
+            LAST=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name' \
+              | sed -n 's/^v1\.\([0-9][0-9]*\)$/\1/p' | sort -n | tail -1)
+            echo "tag=v1.$(( ${LAST:-0} + 1 ))" >> "$GITHUB_OUTPUT"
             echo "publish=${{ github.event.inputs.create_release || 'true' }}" >> "$GITHUB_OUTPUT"
           fi
 
@@ -384,7 +390,7 @@ jobs:
         run: |
           set -x
           TAG="${{ steps.release_meta.outputs.tag }}"
-          TITLE="TrollGram $APP_VERSION ($BUILD_NUMBER)"
+          TITLE="TrollGram ${TAG#v}"
           FILES=("$RUNNER_TEMP/TrollGram.ipa")
           SIGNED_NOTE=""
           if [ -f "$RUNNER_TEMP/TrollGram-signed.ipa" ]; then
@@ -393,7 +399,7 @@ jobs:
           TrollGram-signed.ipa is signed with the repository certificate and a
           provisioning profile, use it for Sideloadly / AltStore."
           fi
-          NOTES="TrollGram $APP_VERSION build $BUILD_NUMBER ($IPA_SIZE).
+          NOTES="TrollGram ${TAG#v} (Telegram $APP_VERSION, build $BUILD_NUMBER, $IPA_SIZE).
 
           TrollGram.ipa is unsigned: install it with TrollStore.
           No provisioning profile is embedded.${SIGNED_NOTE}"
@@ -405,6 +411,7 @@ jobs:
               --repo "$GITHUB_REPOSITORY" \
               --title "$TITLE" \
               --notes "$NOTES" \
+              --latest \
               --target "$GITHUB_SHA"
           fi
 
