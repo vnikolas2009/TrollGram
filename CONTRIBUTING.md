@@ -4,21 +4,21 @@
 
 <br><br>
 
-**🇬🇧 English** · [🇷🇺 Русский](docs/CONTRIBUTING.ru.md)
+**English** · [Русский](docs/CONTRIBUTING.ru.md)
 
-[Start](#-before-you-start) · [Setup](#-setup) · [Code](#-code) · [Pull requests](#-pull-requests) · [Bugs](#-bug-reports) · [README](README.md)
+[Start](#before-you-start) · [Setup](#setup) · [Code](#code) · [Pull requests](#pull-requests) · [Bugs](#bug-reports) · [README](README.md)
 
 </div>
 
 ---
 
-## 🧭 Before you start
+## Before you start
 
 - Search [existing issues and pull requests](https://github.com/vnikolas2009/TrollGram/issues).
 - For a large change, open an issue first and describe the idea.
 - Small fixes need no prior discussion.
 
-## 🛠 Setup
+## Setup
 
 You need **macOS**, **Xcode** (version in [`versions.json`](versions.json)), **Python 3** and **Git**.
 
@@ -29,7 +29,7 @@ cd TrollGram
 
 The build command is in the [README](README.md#-building).
 
-## 🧩 Code
+## Code
 
 | Do | Avoid |
 | :--- | :--- |
@@ -48,7 +48,7 @@ For changes to read receipts, presence, message archiving, protected or view-onc
 2. What is stored on the device.
 3. Known limitations. A client-side feature is never a full privacy guarantee.
 
-## 🔀 Pull requests
+## Pull requests
 
 Describe **what** changed, **why**, **how you tested it** and **what is not covered**. If you could not build the app, say so.
 
@@ -58,15 +58,15 @@ feat: add privacy setting
 docs: update installation steps
 ```
 
-## 🐞 Bug reports
+## Bug reports
 
 Include the device model, iOS version, TrollGram version, steps to reproduce, expected and actual result, and a screenshot or log without personal data.
 
 > [!CAUTION]
 > Do not publish security vulnerabilities in a public issue. Contact the maintainer privately first.
 
-## 💬 Community
+## Community
 
-Telegram channel: [**@TrollCerts**](https://t.me/TrollCerts)
+Telegram channel: [**t.me/TrollTweaks**](https://t.me/TrollTweaks)
 
 <sub>By contributing you agree that your work is distributed under the project [license](LICENSE).</sub>

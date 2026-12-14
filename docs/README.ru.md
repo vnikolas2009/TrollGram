@@ -1,54 +1,61 @@
 <div align="center">
 
-<img src="images/banner-binary-ru.svg" alt="TrollGram — неофициальный клиент Telegram для iOS" width="100%">
+<img src="images/banner-binary-ru.svg" alt="TrollGram — клиент Telegram для iOS с твиками" width="100%">
 
-<br><br>
+[English](../README.md) &nbsp;|&nbsp; **Русский**
 
-[🇬🇧 English](../README.md) · **🇷🇺 Русский**
+<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?color=00c853&style=flat-square&labelColor=06140b"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-00c853?logo=apple&style=flat-square&labelColor=06140b"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-00c853?style=flat-square&labelColor=06140b"></a>
+<a href="https://t.me/TrollTweaks"><img alt="TrollTweaks" src="https://img.shields.io/badge/канал-TrollTweaks-00c853?logo=telegram&logoColor=00ff66&style=flat-square&labelColor=06140b"></a>
 
-<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?style=for-the-badge&color=00c853&labelColor=06140b"></a>
-<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-00c853?style=for-the-badge&logo=apple&labelColor=06140b"></a>
-<a href="https://swift.org"><img alt="Swift" src="https://img.shields.io/badge/built_with-Swift-00c853?style=for-the-badge&logo=swift&logoColor=00ff66&labelColor=06140b"></a>
-<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-00c853?style=for-the-badge&labelColor=06140b"></a>
-<a href="https://t.me/TrollCerts"><img alt="Telegram" src="https://img.shields.io/badge/канал-%40TrollCerts-00c853?style=for-the-badge&logo=telegram&logoColor=00ff66&labelColor=06140b"></a>
+### Telegram-канал: [t.me/TrollTweaks](https://t.me/TrollTweaks)
 
-[Возможности](#-возможности) · [Установка](#-установка) · [Сборка](#-сборка) · [Сообщество](#-сообщество) · [Благодарности](#-благодарности)
-
-<sub><i>Независимый проект с открытым кодом. Не связан с Telegram и не одобрен им.</i></sub>
+[Возможности](#возможности) &nbsp;/&nbsp; [Установка](#установка) &nbsp;/&nbsp; [Сборка](#сборка) &nbsp;/&nbsp; [Сообщество](#сообщество)
 
 </div>
 
----
+<br>
 
-## ✨ Возможности
+> **TrollGram** — неофициальный клиент Telegram для iOS на базе Telegram iOS и Swiftgram с дополнительными твиками приватности.
 
-TrollGram — клиент Telegram для iOS на базе **Telegram iOS** и **Swiftgram** с дополнительными настройками приватности.
+## Возможности
 
-| 👻 Режим призрака | 🗂 Сообщения и медиа |
+### Невидимость
+
+| Твик | Что делает |
 | :--- | :--- |
-| **Ghost Mode** — общий переключатель | **Anti-Delete** — локальная копия удалённых сообщений |
-| **Hide Online Status** — скрывает «в сети» | **Edit History** — прежние версии изменённых сообщений |
-| **Hide Read Receipts** — без отметок о прочтении | **View Once Media** — одноразовые медиа |
-| **Hide Typing Status** — без «печатает…» | **Copy Protected Content** — копирование защищённого |
-| **Hide Uploading Status** — без статуса загрузки | **Remove Sponsored Messages** — без рекламы |
+| `Ghost Mode` | Общий переключатель для функций ниже |
+| `Hide Online Status` | Вас не видно «в сети» |
+| `Hide Read Receipts` | Собеседник не видит, что вы прочитали |
+| `Hide Typing Status` | Не показывает «печатает…» |
+| `Hide Uploading Status` | Не показывает статус загрузки |
+
+### Сообщения и медиа
+
+| Твик | Что делает |
+| :--- | :--- |
+| `Anti-Delete` | Сохраняет локальную копию удалённых сообщений |
+| `Edit History` | Сохраняет прежние версии изменённых сообщений |
+| `View Once Media` | Одноразовые медиа не исчезают |
+| `Copy Protected Content` | Копирование в защищённых чатах |
+| `Remove Sponsored Messages` | Убирает рекламу в каналах |
 
 > [!NOTE]
-> Функции работают на стороне клиента и не гарантируют анонимность или защиту от серверов Telegram.
+> Твики работают на вашем устройстве и не гарантируют анонимность или защиту от серверов Telegram.
 
 > [!IMPORTANT]
-> **Плагины пока не поддерживаются**, их код удалён. Плагины exteraGram завязаны на внутренности Android и Java, поэтому на iPhone их, скорее всего, нормально не реализовать.
+> **Плагины пока не поддерживаются.** Плагины exteraGram завязаны на внутренности Android, поэтому на iPhone их, скорее всего, нормально не сделать.
 
-## 📲 Установка
+## Установка
 
-**1.** Откройте [**Releases**](https://github.com/vnikolas2009/TrollGram/releases/latest).
+1. Откройте [последний релиз](https://github.com/vnikolas2009/TrollGram/releases/latest).
+2. Скачайте `TrollGram.ipa`. Он **без подписи**.
+3. Установите через TrollStore (только на поддерживаемых версиях iOS) или подпишите своим сертификатом.
 
-**2.** Скачайте `TrollGram.ipa`. Он **без подписи**: установите через TrollStore (только на поддерживаемых версиях iOS) или подпишите своим сертификатом.
+## Сборка
 
-**3.** Установите своим инструментом подписи. Требования зависят от способа подписи и версии iOS.
-
-## 🛠 Сборка
-
-Нужны **macOS**, **Xcode**, **Python 3** и **Git**.
+Нужны macOS, Xcode, Python 3 и Git.
 
 ```bash
 git clone --recursive https://github.com/vnikolas2009/TrollGram.git
@@ -67,59 +74,32 @@ python3 build-system/Make/Make.py \
 ```
 
 <details>
-<summary><b>⚙️ Сборка через GitHub Actions</b></summary>
+<summary><b>Сборка через GitHub Actions</b></summary>
 
 <br>
 
-Workflow: [`.github/workflows/build-ipa.yml`](../.github/workflows/build-ipa.yml)
-
-Добавьте в **Settings → Secrets and variables → Actions**:
-
-| Секрет | Зачем |
-| :--- | :--- |
-| `TG_API_ID`, `TG_API_HASH` | Своё приложение с [my.telegram.org/apps](https://my.telegram.org/apps) |
-
-Без своих `api_id` и `api_hash` код входа в собранное приложение **не придёт**.
-
-> [!CAUTION]
-> Не добавляйте сертификаты, профили и пароли в репозиторий.
+Запустите [workflow сборки](../.github/workflows/build-ipa.yml). Сначала добавьте `TG_API_ID` и `TG_API_HASH` с [my.telegram.org/apps](https://my.telegram.org/apps) в **Settings → Secrets and variables → Actions**. Без них код входа не придёт.
 
 </details>
 
-<details>
-<summary><b>📁 Структура проекта</b></summary>
-
-<br>
-
-| Путь | Описание |
-| :--- | :--- |
-| `Swiftgram/SGTrollPrivacy` | Настройки приватности |
-| `Swiftgram/SGTrollPrivacyCore` | Передаёт настройки в Telegram Core |
-| `Swiftgram/SGSettingsUI` | Экран настроек |
-| `submodules/TelegramCore` | Telegram Core |
-
-</details>
-
-## 💬 Сообщество
+## Сообщество
 
 <div align="center">
 
-<a href="https://t.me/TrollCerts"><img alt="TrollCerts в Telegram" src="https://img.shields.io/badge/Telegram_канал-%40TrollCerts-00c853?style=for-the-badge&logo=telegram&logoColor=00ff66&labelColor=06140b"></a>
+Новости и твики:
 
-**[t.me/TrollCerts](https://t.me/TrollCerts)**
+## [t.me/TrollTweaks](https://t.me/TrollTweaks)
 
 </div>
 
-Нашли ошибку или есть идея? [Создайте issue](https://github.com/vnikolas2009/TrollGram/issues) или прочитайте [CONTRIBUTING](CONTRIBUTING.ru.md).
+Ошибки и идеи: [создайте issue](https://github.com/vnikolas2009/TrollGram/issues) или прочитайте [руководство участника](CONTRIBUTING.ru.md).
 
-## 🙏 Благодарности
+---
 
-- [Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS)
-- [Swiftgram](https://github.com/Swiftgram/Telegram-iOS)
-- [exteraGram](https://github.com/exteraSquad/exteraGram) — источник идей
+## Благодарности
 
-## ⚖️ Отказ от ответственности и лицензия
+[Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS) &nbsp;/&nbsp; [Swiftgram](https://github.com/Swiftgram/Telegram-iOS) &nbsp;/&nbsp; [exteraGram](https://github.com/exteraSquad/exteraGram) (источник идей)
 
-TrollGram — неофициальный сторонний проект. Он не связан с Telegram и перечисленными выше проектами, не одобрен и не спонсируется ими. Telegram — товарный знак его правообладателя.
+## Лицензия
 
-Распространяется по [GNU GPL версии 2](../LICENSE) или новее. У некоторых сторонних компонентов свои лицензии.
+<sub>TrollGram — неофициальный проект, не связанный с Telegram и не одобренный им. Telegram — товарный знак правообладателя. Распространяется по [GPL-2.0](../LICENSE) или новее; у сторонних компонентов свои лицензии.</sub>
