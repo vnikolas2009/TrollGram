@@ -1,163 +1,132 @@
-
 <div align="center">
 
-# TrollGram
+<img src="docs/images/banner-en.svg" alt="TrollGram — an unofficial Telegram client for iOS" width="100%">
 
-**An unofficial Telegram client for iOS**
+<br><br>
 
-Built on Telegram iOS and Swiftgram, with additional privacy controls.
+**🇬🇧 English** · [🇷🇺 Русский](docs/README.ru.md)
 
-[Features](#features) · [Installation](#installation) · [Building](#building) · [Contributing](CONTRIBUTING.md)
+<a href="https://github.com/vnikolas2009/TrollGram/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/vnikolas2009/TrollGram?style=for-the-badge&color=f4622f"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/releases"><img alt="iOS" src="https://img.shields.io/badge/platform-iOS-000000?style=for-the-badge&logo=apple"></a>
+<a href="https://swift.org"><img alt="Swift" src="https://img.shields.io/badge/Swift-F05138?style=for-the-badge&logo=swift&logoColor=white"></a>
+<a href="https://github.com/vnikolas2009/TrollGram/blob/master/LICENSE"><img alt="License" src="https://img.shields.io/badge/license-GPL--2.0-blue?style=for-the-badge"></a>
+<a href="https://t.me/TrollCerts"><img alt="Telegram" src="https://img.shields.io/badge/channel-%40TrollCerts-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+
+[Features](#-features) · [Installation](#-installation) · [Building](#-building) · [Community](#-community) · [Credits](#-credits)
+
+<sub><i>Independent open-source project. Not affiliated with or endorsed by Telegram.</i></sub>
 
 </div>
 
 ---
 
-## About
+## ✨ Features
 
-TrollGram is an iOS Telegram client based on the Telegram iOS codebase.
+TrollGram is an iOS Telegram client built on **Telegram iOS** and **Swiftgram**, with extra privacy controls.
 
-The project combines selected Swiftgram features and additional privacy
-controls.
+| 👻 Ghost mode | 🗂 Messages and media |
+| :--- | :--- |
+| **Ghost Mode** — one master switch | **Anti-Delete** — keeps a local copy of deleted messages |
+| **Hide Online Status** | **Edit History** — keeps previous versions of edited messages |
+| **Hide Read Receipts** | **View Once Media** |
+| **Hide Typing Status** | **Copy Protected Content** |
+| **Hide Uploading Status** | **Remove Sponsored Messages** |
 
-The goal is to provide useful client-side features while keeping the
-project open to modification and community contributions.
+> [!NOTE]
+> These features work on the client side. They do not guarantee anonymity or protection from Telegram's servers.
 
-## Features
+> [!IMPORTANT]
+> **Plugins are not supported for now** and the plugin code has been removed. exteraGram plugins depend on Android and Java internals, so they most likely cannot be implemented properly on iPhone.
 
-### Privacy controls
+## 📲 Installation
 
-- Anti-Delete
-- Edit History
-- Ghost Mode
-- Hide Online Status
-- Hide Read Receipts
-- Hide Typing Status
-- Hide Uploading Status
-- View Once Media
-- Copy Protected Media
-- Remove Sponsored Messages
+**1.** Open [**Releases**](https://github.com/vnikolas2009/TrollGram/releases/latest).
 
-These features operate on the client side. They do not guarantee
-complete anonymity or protection from Telegram's servers.
+**2.** Pick a file:
 
-### Plugins
+| File | For |
+| :--- | :--- |
+| `TrollGram.ipa` | Unsigned. TrollStore (supported iOS versions only) or your own signing |
+| `TrollGram-signed.ipa` | Signed with the repository certificate and profile |
 
-**Plugins are not supported for now** and the plugin code has been removed.
-exteraGram plugins are written for Android and depend on Android and Java
-internals, so they most likely cannot be implemented properly on iPhone.
+**3.** Install it with your signing tool. Requirements depend on the signing method and your iOS version.
 
-### Compatibility
+## 🛠 Building
 
-The project includes selected features inspired by exteraGram. exteraGram
-plugins are not supported.
-
-Not every feature from other Telegram clients is available in TrollGram.
-
-## Installation
-
-The recommended way to install TrollGram is to use the IPA files
-published in [GitHub Releases](../../releases).
-
-Installation requirements depend on the signing method and the
-iOS version of your device.
-
-## Building
-
-### Requirements
-
-- macOS
-- Xcode
-- Python 3
-- Git
-- Git submodules initialized
-
-### Clone the repository
+You need **macOS**, **Xcode**, **Python 3** and **Git**.
 
 ```bash
 git clone --recursive https://github.com/vnikolas2009/TrollGram.git
 cd TrollGram
-git submodule update --init --recursive
-```
 
-### Build
-
-```bash
 python3 build-system/Make/Make.py \
   --cacheDir="$HOME/bazel-cache" \
   --bazelUserRoot="$HOME/bazel-trollgram" \
+  --overrideXcodeVersion \
   build \
   --configurationPath=build-system/appstore-configuration.json \
   --codesigningInformationPath=build-system/fake-codesigning \
   --configuration=release_arm64 \
   --buildNumber=1000 \
-  --skipDsym \
-  --overrideXcodeVersion
+  --skipDsym
 ```
 
-The build configuration may need to be adjusted for your environment.
+<details>
+<summary><b>⚙️ Building with GitHub Actions</b></summary>
 
-## GitHub Actions
+<br>
 
-The repository includes a workflow for building the application:
+Workflow: [`.github/workflows/build-ipa.yml`](.github/workflows/build-ipa.yml)
 
-`.github/workflows/build-ipa.yml`
+Add these under **Settings → Secrets and variables → Actions**:
 
-Depending on the workflow configuration, signing may require these
-GitHub Actions secrets:
+| Secret | Purpose |
+| :--- | :--- |
+| `TG_API_ID`, `TG_API_HASH` | Your own app from [my.telegram.org/apps](https://my.telegram.org/apps) |
+| `P12_BASE64`, `P12_PASSWORD` | Signing certificate (optional) |
+| `MOBILEPROVISION_BASE64` | Provisioning profile (optional) |
 
-- `P12_BASE64`
-- `P12_PASSWORD`
-- `MOBILEPROVISION_BASE64`
+Without your own `api_id` and `api_hash`, the login code is **not delivered** to the built app.
 
-Logging in to the built app requires the fork's own Telegram application,
-because a login code is only delivered to the app it was issued for:
+> [!CAUTION]
+> Never commit certificates, provisioning profiles or passwords to the repository.
 
-- `TG_API_ID`
-- `TG_API_HASH`
+</details>
 
-Register an application at <https://my.telegram.org/apps> (platform
-"other"), then add its `api_id` and `api_hash` as the two secrets. Without
-them the build keeps the bundled `api_id` 8 -- Telegram's own App Store
-application -- and no login code is delivered to this build at all, neither
-by SMS nor as an in-app message.
+<details>
+<summary><b>📁 Project structure</b></summary>
 
-Do not publish certificates, provisioning profiles or passwords
-in the repository.
-
-## Project structure
+<br>
 
 | Path | Description |
-| --- | --- |
-| `Swiftgram/SGTrollPrivacy` | Privacy-related interface and features |
-| `Swiftgram/SGTrollPrivacyCore` | Privacy feature implementation |
-| `Swiftgram/SGSettingsUI` | Application settings |
-| `submodules/TelegramCore` | Telegram Core components |
+| :--- | :--- |
+| `Swiftgram/SGTrollPrivacy` | Privacy options |
+| `Swiftgram/SGTrollPrivacyCore` | Passes the options to Telegram Core |
+| `Swiftgram/SGSettingsUI` | Settings screen |
+| `submodules/TelegramCore` | Telegram Core |
 
-## Credits
+</details>
 
-TrollGram builds on the work of several open-source projects:
+## 💬 Community
+
+<div align="center">
+
+<a href="https://t.me/TrollCerts"><img alt="TrollCerts on Telegram" src="https://img.shields.io/badge/Telegram_channel-%40TrollCerts-26A5E4?style=for-the-badge&logo=telegram&logoColor=white"></a>
+
+**[t.me/TrollCerts](https://t.me/TrollCerts)**
+
+</div>
+
+Found a bug or have an idea? [Open an issue](https://github.com/vnikolas2009/TrollGram/issues) or read [CONTRIBUTING](CONTRIBUTING.md).
+
+## 🙏 Credits
 
 - [Telegram iOS](https://github.com/TelegramMessenger/Telegram-iOS)
 - [Swiftgram](https://github.com/Swiftgram/Telegram-iOS)
-- [exteraGram](https://github.com/exteraSquad/exteraGram)
+- [exteraGram](https://github.com/exteraSquad/exteraGram) — inspiration
 
-Thanks to their developers and contributors.
+## ⚖️ Disclaimer and license
 
-## Disclaimer
+TrollGram is an unofficial third-party project. It is not affiliated with, endorsed by or sponsored by Telegram or any of the projects listed above. Telegram is a trademark of its respective owner.
 
-TrollGram is an unofficial third-party project.
-
-It is not affiliated with, endorsed by or sponsored by Telegram
-or any of the projects listed above.
-
-Telegram is a trademark of its respective owner.
-
-## License
-
-TrollGram is distributed under the GNU General Public License,
-version 2 or, at your option, any later version.
-
-Some third-party components may be distributed under different
-licenses. See their respective license files.
-
+Distributed under the [GNU GPL, version 2](LICENSE) or later. Some third-party components have their own licenses.
