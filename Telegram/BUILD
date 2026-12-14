@@ -402,7 +402,6 @@ swift_library(
         "//submodules/TelegramUI:TelegramUIAssets",
         "//submodules/TelegramUI/Components/Calls/CallScreen:Assets",
         ":GeneratedPresentationStrings/Resources/PresentationStrings.data",
-        "//third-party/python:PythonStdlib", # TrollGram: plugins stdlib
     ],
     deps = [
         "//submodules/TelegramUI:TelegramUI",

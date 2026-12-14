@@ -180,13 +180,6 @@ jobs:
           xcodebuild -version
           xcodebuild -version -sdk iphonesimulator ProductBuildVersion
 
-      - name: Fetch Python runtime
-        timeout-minutes: 15
-        run: |
-          set -x
-          python3 build-system/setup_python.py
-          du -sh third-party/python/Python.xcframework third-party/python/resources
-
       - name: Prepare build log
         timeout-minutes: 5
         run: |
@@ -308,18 +301,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/Payload"
           cp -R "$APP_DIR" "$RUNNER_TEMP/Payload/TrollGram.app"
           rm -f "$RUNNER_TEMP/Payload/TrollGram.app/embedded.mobileprovision"
-
-          # Python.framework and the extension modules are loaded at run time, so
-          # nothing in the Bazel graph embeds them. Without them plugins are dead,
-          # hence a missing piece fails the build.
-          APP="$RUNNER_TEMP/Payload/TrollGram.app"
-          mkdir -p "$APP/Frameworks"
-          rm -rf "$APP/Frameworks/Python.framework" "$APP/Frameworks/python-dynload"
-          cp -R "$SOURCE_DIR/third-party/python/Python.xcframework/ios-arm64/Python.framework" "$APP/Frameworks/"
-          cp -R "$SOURCE_DIR/third-party/python/dynload" "$APP/Frameworks/python-dynload"
-          test -f "$APP/Frameworks/Python.framework/Python"
-          test -f "$APP/python.zip"
-          ls "$APP/Frameworks/python-dynload" | grep -q '^binascii\.'
 
           cd "$RUNNER_TEMP"
           zip -qry TrollGram.ipa Payload

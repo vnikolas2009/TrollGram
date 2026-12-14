@@ -21,7 +21,6 @@ swift_library(
         "//Swiftgram/SGSimpleSettings:SGSimpleSettings",
         "//Swiftgram/SGTrollPrivacy:SGTrollPrivacy",
         "//Swiftgram/SGTrollPrivacyCore:SGTrollPrivacyCore",
-        "//Swiftgram/SGTrollPluginsUI:SGTrollPluginsUI",
         "//Swiftgram/SGStrings:SGStrings",
 #        "//Swiftgram/SGAPI:SGAPI",
         "//Swiftgram/SGAPIToken:SGAPIToken",

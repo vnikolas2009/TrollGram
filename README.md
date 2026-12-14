@@ -43,12 +43,9 @@ complete anonymity or protection from Telegram's servers.
 
 ### Plugins
 
-**Plugins are not supported for now.** exteraGram plugins are written for
-Android and depend on Android and Java internals, so they most likely
-cannot be implemented properly on iPhone.
-
-The earlier experimental Python plugin code is still in the repository and
-in the app, but it is not maintained and should not be expected to work.
+**Plugins are not supported for now** and the plugin code has been removed.
+exteraGram plugins are written for Android and depend on Android and Java
+internals, so they most likely cannot be implemented properly on iPhone.
 
 ### Compatibility
 
@@ -81,12 +78,6 @@ iOS version of your device.
 git clone --recursive https://github.com/vnikolas2009/TrollGram.git
 cd TrollGram
 git submodule update --init --recursive
-```
-
-### Prepare the build environment
-
-```bash
-python3 build-system/setup_python.py
 ```
 
 ### Build
@@ -140,8 +131,6 @@ in the repository.
 | --- | --- |
 | `Swiftgram/SGTrollPrivacy` | Privacy-related interface and features |
 | `Swiftgram/SGTrollPrivacyCore` | Privacy feature implementation |
-| `Swiftgram/PythonPlugins` | Unsupported experimental plugin host |
-| `Swiftgram/SGTrollPluginsUI` | Unsupported plugin management screen |
 | `Swiftgram/SGSettingsUI` | Application settings |
 | `submodules/TelegramCore` | Telegram Core components |
 
