@@ -5,8 +5,7 @@
 
 **An unofficial Telegram client for iOS**
 
-Built on Telegram iOS and Swiftgram, with additional privacy controls
-and experimental Python plugin support.
+Built on Telegram iOS and Swiftgram, with additional privacy controls.
 
 [Features](#features) · [Installation](#installation) · [Building](#building) · [Contributing](CONTRIBUTING.md)
 
@@ -18,8 +17,8 @@ and experimental Python plugin support.
 
 TrollGram is an iOS Telegram client based on the Telegram iOS codebase.
 
-The project combines selected Swiftgram features, additional privacy
-controls and an experimental Python plugin system.
+The project combines selected Swiftgram features and additional privacy
+controls.
 
 The goal is to provide useful client-side features while keeping the
 project open to modification and community contributions.
@@ -42,57 +41,19 @@ project open to modification and community contributions.
 These features operate on the client side. They do not guarantee
 complete anonymity or protection from Telegram's servers.
 
-### Python plugins
+### Plugins
 
-TrollGram runs exteraGram-style Python 3.11 plugins on an embedded
-interpreter. It implements the parts of the plugin API that make sense on
-iOS and reports the rest instead of failing silently.
+**Plugins are not supported for now.** exteraGram plugins are written for
+Android and depend on Android and Java internals, so they most likely
+cannot be implemented properly on iPhone.
 
-- Import `.py` plugins from the Files app.
-- Plugins are **off until you enable them**; they start on the first
-  message you send after launching the app.
-- Plugin metadata (`__id__`, `__name__`, `__author__`, `__version__`) is
-  read without running the plugin.
-- The plugin screen shows author, version, running state, errors and
-  the features a plugin uses that iOS does not support.
-- Plugin settings and logs are stored on the device.
-
-Supported API:
-
-| Area | What works |
-| --- | --- |
-| Lifecycle | `on_plugin_load`, `on_plugin_unload` |
-| Outgoing text messages | `add_on_send_message_hook` with `HookResult(strategy=CANCEL / MODIFY / MODIFY_FINAL)` and priorities |
-| Settings | `get_setting`, `set_setting`, `export_settings`, `import_settings`, `ui.settings` widgets (values are stored; the widgets are not rendered yet) |
-| Client | `client_utils.send_text`, `send_message` (text only), `run_on_queue`, `ui.bulletin.BulletinHelper` toasts |
-
-Not supported on iOS (these raise `UnsupportedOnIOS`, which shows up in the
-plugin log): hooks on Telegram API requests and updates, Android/Java
-objects such as `get_messages_controller` or `get_last_fragment`, media
-sending, `hook_utils`, menu items and alert dialogs. Peers are numeric ids
-(users `id`, groups `-id`, channels `-100id`); usernames are not resolved.
-Modifying a message drops its formatting.
-
-Default directories:
-
-| Purpose | Path |
-| --- | --- |
-| Plugins | `Documents/Plugins` |
-| Plugin data and settings | `Documents/PluginsData` |
-
-Only install plugins from sources you trust. Python plugins execute
-code within the application environment and may access available data.
-
-Run the plugin runtime tests (no device needed):
-
-```bash
-python3 -m unittest discover -s Swiftgram/PythonPlugins/tests
-```
+The earlier experimental Python plugin code is still in the repository and
+in the app, but it is not maintained and should not be expected to work.
 
 ### Compatibility
 
-The project includes selected features and compatibility components
-from exteraGram.
+The project includes selected features inspired by exteraGram. exteraGram
+plugins are not supported.
 
 Not every feature from other Telegram clients is available in TrollGram.
 
@@ -179,8 +140,8 @@ in the repository.
 | --- | --- |
 | `Swiftgram/SGTrollPrivacy` | Privacy-related interface and features |
 | `Swiftgram/SGTrollPrivacyCore` | Privacy feature implementation |
-| `Swiftgram/PythonPlugins` | Python plugin host: Swift runtime, SDK modules (`stdlib/`), tests |
-| `Swiftgram/SGTrollPluginsUI` | Plugin management interface |
+| `Swiftgram/PythonPlugins` | Unsupported experimental plugin host |
+| `Swiftgram/SGTrollPluginsUI` | Unsupported plugin management screen |
 | `Swiftgram/SGSettingsUI` | Application settings |
 | `submodules/TelegramCore` | Telegram Core components |
 
