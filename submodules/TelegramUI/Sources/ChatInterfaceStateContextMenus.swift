@@ -1877,6 +1877,29 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
         
+        // MARK: TrollGram Edit History
+        if messages.count == 1, let message = messages.first, message.id.namespace == Namespaces.Message.Cloud {
+            let versions = TrollMessageArchive.shared.editEntries(peerId: message.id.peerId.toInt64(), messageId: message.id.id)
+            if !versions.isEmpty {
+                actions.append(.action(ContextMenuActionItem(text: "История изменений", icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.actionSheet.primaryTextColor)
+                }, action: { _, f in
+                    f(.dismissWithoutContent)
+                    
+                    let text = versions.suffix(10).enumerated().map { index, entry in
+                        return "\(index + 1). \(entry.text.isEmpty ? "[без текста]" : entry.text)"
+                    }.joined(separator: "\n\n")
+                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                    controllerInteraction.presentController(textAlertController(
+                        context: context,
+                        title: "Прежние версии",
+                        text: text,
+                        actions: [TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})]
+                    ), nil)
+                })))
+            }
+        }
+        
         var isUnremovableAction = false
         if messages.count == 1 {
             let message = messages[0]

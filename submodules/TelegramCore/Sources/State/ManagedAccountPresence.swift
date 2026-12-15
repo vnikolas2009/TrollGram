@@ -17,6 +17,7 @@ private final class AccountPresenceManagerImpl {
     private var onlineTimer: SignalKitTimer?
     
     private var wasOnline: Bool = false
+    private var trollObserver: NSObjectProtocol?
     
     init(queue: Queue, shouldKeepOnlinePresence: Signal<Bool, NoError>, network: Network) {
         self.queue = queue
@@ -33,10 +34,25 @@ private final class AccountPresenceManagerImpl {
                 self.updatePresence(value)
             }
         })
+        
+        // TrollGram Ghost Mode: apply a switch without waiting for the app to be reopened.
+        self.trollObserver = NotificationCenter.default.addObserver(forName: TrollPrivacyRuntime.didChangeNotification, object: nil, queue: nil, using: { [weak self] _ in
+            queue.async {
+                guard let self else {
+                    return
+                }
+                self.onlineTimer?.invalidate()
+                self.onlineTimer = nil
+                self.updatePresence(self.wasOnline)
+            }
+        })
     }
     
     deinit {
         assert(self.queue.isCurrent())
+        if let trollObserver = self.trollObserver {
+            NotificationCenter.default.removeObserver(trollObserver)
+        }
         self.shouldKeepOnlinePresenceDisposable?.dispose()
         self.currentRequestDisposable.dispose()
         self.onlineTimer?.invalidate()
@@ -46,7 +62,12 @@ private final class AccountPresenceManagerImpl {
         // TrollGram Ghost Mode: never announce being online.
         if TrollPrivacyRuntime.stayOffline && isOnline {
             self.onlineTimer?.invalidate()
-            self.onlineTimer = nil
+            // Sending a message marks the account online on the server, so keep repeating "offline".
+            let ghostTimer = SignalKitTimer(timeout: 30.0, repeat: false, completion: { [weak self] in
+                self?.updatePresence(true)
+            }, queue: self.queue)
+            self.onlineTimer = ghostTimer
+            ghostTimer.start()
             self.isPerformingUpdate.set(true)
             self.currentRequestDisposable.set((self.network.request(Api.functions.account.updateStatus(offline: .boolTrue))
             |> `catch` { _ -> Signal<Api.Bool, NoError> in

@@ -39,10 +39,10 @@ func _internal_deleteEphemeralReplacements(transaction: Transaction, anchorIds: 
     }
 }
 
-public func _internal_deleteMessages(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId], deleteMedia: Bool = true, manualAddMessageThreadStatsDifference: ((MessageThreadKey, Int, Int) -> Void)? = nil) {
+public func _internal_deleteMessages(transaction: Transaction, mediaBox: MediaBox, ids: [MessageId], deleteMedia: Bool = true, trollArchive: Bool = true, manualAddMessageThreadStatsDifference: ((MessageThreadKey, Int, Int) -> Void)? = nil) {
     // TrollGram Anti-Delete: snapshot the messages into the local archive
     // before they are removed from the database.
-    let archivedIds = ids.filter { TrollMessageArchive.isAntiDeleteEnabled(peerId: $0.peerId.toInt64()) }
+    let archivedIds = !trollArchive ? [] : ids.filter { TrollMessageArchive.isAntiDeleteEnabled(peerId: $0.peerId.toInt64()) }
     if !archivedIds.isEmpty {
         TrollMessageArchive.shared.capture(transaction: transaction, ids: archivedIds)
     }

@@ -11,7 +11,8 @@ public enum TrollPrivacyOptions {
 
     public static func flag(_ key: String) -> Bool {
         if defaults.object(forKey: key) == nil {
-            return true
+            // Everything ships enabled except Ghost Mode, which the user enters explicitly.
+            return key != "tg_privacy_ghost_mode"
         }
         return defaults.bool(forKey: key)
     }

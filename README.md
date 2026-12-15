@@ -26,11 +26,12 @@ TrollGram is an iOS Telegram client built on **Telegram iOS** and **Swiftgram**,
 
 | Ghost mode | Messages and media |
 | :--- | :--- |
-| **Ghost Mode** — one master switch | **Anti-Delete** — keeps a local copy of deleted messages |
-| **Hide Online Status** | **Edit History** — keeps previous versions of edited messages |
+| **Ghost Mode** — off by default; tap your own status to turn it on | **Anti-Delete** — keeps deleted messages; per-chat switch in the chat's "more" menu |
+| **Hide Online Status** | **Edit History** — long-press an edited message to see previous versions |
 | **Hide Read Receipts** | **View Once Media** |
 | **Hide Typing Status** | **Copy Protected Content** |
 | **Hide Uploading Status** | **Remove Sponsored Messages** |
+| | **Phantom Gift** — a gift line visible only on your device, labelled as such |
 
 > [!NOTE]
 > These features work on the client side. They do not guarantee anonymity or protection from Telegram's servers.

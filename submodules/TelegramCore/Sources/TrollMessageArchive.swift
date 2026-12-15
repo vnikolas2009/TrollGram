@@ -20,6 +20,14 @@ public final class TrollMessageArchive {
         public let savedAt: Int32
         /// Absent in archives written by earlier builds.
         public let namespace: Int32?
+        /// Photos and files of a deleted message, Postbox-encoded.
+        public let media: [Data]?
+
+        public func decodedMedia() -> [EngineRawMedia] {
+            return (self.media ?? []).compactMap { data in
+                return PostboxDecoder(buffer: MemoryBuffer(data: data)).decodeRootObject() as? Media
+            }
+        }
     }
 
     private let queue = DispatchQueue(label: "app.trollgram.ios.archive")
@@ -84,7 +92,15 @@ public final class TrollMessageArchive {
                 text: message.text,
                 kind: "deleted",
                 savedAt: Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970),
-                namespace: message.id.namespace
+                namespace: message.id.namespace,
+                media: message.media.compactMap { media -> Data? in
+                    guard media is TelegramMediaImage || media is TelegramMediaFile else {
+                        return nil
+                    }
+                    let encoder = PostboxEncoder()
+                    encoder.encodeRootObject(media)
+                    return encoder.makeData()
+                }
             ))
         }
         if !entries.isEmpty {
@@ -110,8 +126,17 @@ public final class TrollMessageArchive {
             text: previousText,
             kind: "edited",
             savedAt: Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970),
-            namespace: message.id.namespace
+            namespace: message.id.namespace,
+            media: nil
         )])
+    }
+
+    /// Previous versions of an edited message, oldest first.
+    public func editEntries(peerId: Int64, messageId: Int32) -> [Entry] {
+        let entries = self.queue.sync { self.load() }
+        return entries.filter { entry in
+            return entry.kind == "edited" && entry.peerId == peerId && entry.messageId == messageId && (entry.namespace ?? Namespaces.Message.Cloud) == Namespaces.Message.Cloud
+        }
     }
 
     private func append(_ entries: [Entry]) {
@@ -147,4 +172,21 @@ public final class TrollMessageArchive {
     public var archivePath: String {
         return self.fileURL.path
     }
+}
+
+/// Archives those of `ids` whose chat has Anti-Delete on. Returns the media resources
+/// that must stay cached so that the ghosts can still show them.
+func trollArchiveDeletedMessages(transaction: Transaction, ids: [MessageId]) -> Set<MediaResourceId> {
+    let archivedIds = ids.filter { TrollMessageArchive.isAntiDeleteEnabled(peerId: $0.peerId.toInt64()) }
+    if archivedIds.isEmpty {
+        return Set()
+    }
+    TrollMessageArchive.shared.capture(transaction: transaction, ids: archivedIds)
+    var resourceIds: [MediaResourceId] = []
+    for id in archivedIds {
+        if let message = transaction.getMessage(id) {
+            addMessageMediaResourceIdsToRemove(message: message, resourceIds: &resourceIds)
+        }
+    }
+    return Set(resourceIds)
 }

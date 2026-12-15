@@ -648,6 +648,8 @@ extension PeerInfoScreenNode {
                         }
                     }
 
+                    items.append(contentsOf: strongSelf.trollContextMenuItems(peer: peer))
+
                     if WalletConfiguration.with(appConfiguration: strongSelf.context.currentAppConfiguration.with { $0 }).isAvailable, strongSelf.peerId.namespace == Namespaces.Peer.CloudUser, user.id != strongSelf.context.account.peerId, !user.isDeleted, user.botInfo == nil, !user.flags.contains(.isSupport) {
                         items.append(.action(ContextMenuActionItem(text: presentationData.strings.Wallet_SendMoney, icon: { theme in
                             generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Ton"), color: theme.contextMenu.primaryColor)
@@ -1303,6 +1305,11 @@ extension PeerInfoScreenNode {
                             })))
                         }
                     }
+                }
+                
+                if case .user = peer {
+                } else {
+                    items.append(contentsOf: strongSelf.trollContextMenuItems(peer: peer))
                 }
                 
                 return .single(items)

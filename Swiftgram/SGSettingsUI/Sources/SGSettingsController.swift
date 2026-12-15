@@ -144,6 +144,7 @@ private enum SGSliderSetting: String {
 private enum SGDisclosureLink: String {
     case contentSettings
     case languageSettings
+    case extraFeatures
 }
 
 private struct PeerNameColorScreenState: Equatable {
@@ -176,6 +177,7 @@ private func SGControllerEntries(presentationData: PresentationData, callListSet
         }
         entries.append(.toggle(id: id.count, section: .privacy, settingName: setting, value: TrollPrivacyOptions.flag(row.key), text: row.title, enabled: true))
     }    
+    entries.append(.disclosure(id: id.count, section: .privacy, link: .extraFeatures, text: "Дополнительно"))
     if SGSimpleSettings.shared.canUseNY {
         entries.append(.header(id: id.count, section: .trending, text: i18n("Settings.NY.Header", lang), badge: newStr))
         entries.append(.toggle(id: id.count, section: .trending, settingName: .nyStyleSnow, value: SGSimpleSettings.shared.nyStyle == SGSimpleSettings.NYStyle.snow.rawValue, text: i18n("Settings.NY.Style.snow", lang), enabled: true))
@@ -715,6 +717,8 @@ public func sgSettingsController(context: AccountContext/*, focusOnItemTag: Int?
             return
         }
         switch (link) {
+            case .extraFeatures:
+                pushControllerImpl?(context.sharedContext.makeSGProController(context: context))
             case .languageSettings:
                 pushControllerImpl?(context.sharedContext.makeLocalizationListController(context: context))
             case .contentSettings:

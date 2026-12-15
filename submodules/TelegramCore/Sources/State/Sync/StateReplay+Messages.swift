@@ -274,10 +274,13 @@ extension ReplayContext {
     }
     
     func applyDeleteMessagesWithGlobalIds(_ ids: [Int32]) {
+        // TrollGram Anti-Delete: private chats and basic groups are deleted by global id.
+        let keptResourceIds = trollArchiveDeletedMessages(transaction: transaction, ids: transaction.messageIdsForGlobalIds(ids))
         var resourceIds: [MediaResourceId] = []
         transaction.deleteMessagesWithGlobalIds(ids, forEachMedia: { media in
             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
         })
+        resourceIds.removeAll(where: { keptResourceIds.contains($0) })
         if !resourceIds.isEmpty {
             let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
         }
@@ -306,6 +309,10 @@ extension ReplayContext {
     
     func applyEditMessage(_ id: MessageId, _ message: StoreMessage) {
         var generatedEvent: (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)?
+        // TrollGram Edit History: keep the text the edit is about to replace.
+        if TrollPrivacyRuntime.editHistoryEnabled, let previous = transaction.getMessage(id), previous.text != message.text {
+            TrollMessageArchive.shared.captureEdit(transaction: transaction, id: id, previousText: previous.text)
+        }
         transaction.updateMessage(id, update: { previousMessage in
             let peers: [PeerId:Peer] = previousMessage.peers.reduce([:], { current, value in
                 var current = current

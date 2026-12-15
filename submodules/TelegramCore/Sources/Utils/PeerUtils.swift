@@ -278,6 +278,10 @@ public extension Peer {
     }
     
     var isCopyProtectionEnabled: Bool {
+        // TrollGram "Copy Protected Content".
+        if TrollPrivacyRuntime.allowCopyProtectedPeers {
+            return false
+        }
         switch self {
         case let group as TelegramGroup:
             return group.flags.contains(.copyProtectionEnabled)

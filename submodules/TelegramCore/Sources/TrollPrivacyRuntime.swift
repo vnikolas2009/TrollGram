@@ -6,6 +6,9 @@ import Foundation
 /// (read receipts, typing, presence). The UI writes the values through
 /// `TrollPrivacySettings` and mirrors them here on every change.
 public enum TrollPrivacyRuntime {
+    /// Posted after the flags change, so that presence can be re-announced at once.
+    public static let didChangeNotification = Notification.Name("TrollPrivacyRuntimeDidChange")
+
     private static let lock = NSLock()
     private static var _ghostMode = false
     private static var _hideReadReceipts = false
@@ -29,6 +32,7 @@ public enum TrollPrivacyRuntime {
         self._removeSponsoredMessages = removeSponsoredMessages
         self._viewOnceMediaUnlocked = viewOnceMediaUnlocked
         self.lock.unlock()
+        NotificationCenter.default.post(name: TrollPrivacyRuntime.didChangeNotification, object: nil)
     }
 
     public static func setArchiveFlags(antiDelete: Bool, editHistory: Bool) {

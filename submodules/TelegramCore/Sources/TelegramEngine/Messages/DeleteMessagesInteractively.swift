@@ -162,7 +162,8 @@ func deleteMessagesInteractively(transaction: Transaction, stateManager: Account
             }
         }
     }
-    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: messageIds.map(\.messageId))
+    // TrollGram: the user's own deletions are not brought back as ghosts.
+    _internal_deleteMessages(transaction: transaction, mediaBox: postbox.mediaBox, ids: messageIds.map(\.messageId), trollArchive: false)
     
     stateManager?.notifyDeletedMessages(messageIds: messageIds.map(\.messageId))
     

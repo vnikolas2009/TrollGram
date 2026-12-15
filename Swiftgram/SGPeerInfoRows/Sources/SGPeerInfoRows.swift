@@ -1,6 +1,5 @@
 import SGSimpleSettings
 import SGStrings
-import SGTrollPrivacy
 import CountrySelectionUI
 import Foundation
 import UIKit
@@ -142,15 +141,6 @@ func sgPeerInfoProfileItems(nearestChatParticipant: (String?, Int32?), data: Pee
         itemId += 1
     }
 
-    if let peer = data.peer, !isMyProfile {
-        let peerId = peer.id.toInt64()
-        items.append(PeerInfoScreenSwitchItem(id: itemId, text: "Сохранять удалённые сообщения", value: TrollPrivacyOptions.antiDelete(peerId: peerId), toggled: { value in
-            TrollPrivacyOptions.setAntiDelete(peerId: peerId, value)
-            interaction.requestLayout(false)
-        }))
-        itemId += 1
-    }
-
     return items
 }
 
@@ -177,22 +167,7 @@ func sgPeerInfoSettingsItems(context: AccountContext, paymentsEnabled: Bool, pre
         swiftgramLabel = .none
     }
 
-    let hasNewProFeatures = {
-        return false
-    }
-    let swiftgramProLabel: PeerInfoScreenDisclosureItem.Label
-    if hasNewProFeatures() {
-        swiftgramProLabel = .titleBadge(presentationData.strings.Settings_New, presentationData.theme.list.itemAccentColor)
-    } else {
-        swiftgramProLabel = .none
-    }
-
     var items: [PeerInfoScreenItem] = []
-    if paymentsEnabled || context.sharedContext.immediateSGStatus.status > 1 {
-        items.append(PeerInfoScreenDisclosureItem(id: 0, label: swiftgramProLabel, text: "TrollGram Pro", icon: PresentationResourcesSettings.swiftgramPro, action: {
-            interaction.openSettings(.swiftgramPro)
-        }))
-    }
     items.append(PeerInfoScreenDisclosureItem(id: 1, label: swiftgramLabel, text: "TrollGram", icon: PresentationResourcesSettings.swiftgram, action: {
         interaction.openSettings(.swiftgram)
     }))

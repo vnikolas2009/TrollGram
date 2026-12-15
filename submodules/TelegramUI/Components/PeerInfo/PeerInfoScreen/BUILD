@@ -10,6 +10,9 @@ sgdeps = [
     "//Swiftgram/SGRegDateScheme:SGRegDateScheme",
     "//Swiftgram/SGDebugUI:SGDebugUI",
     "//Swiftgram/SGTrollPrivacy:SGTrollPrivacy",
+    "//Swiftgram/SGTrollPrivacyCore:SGTrollPrivacyCore",
+    "//submodules/AnimatedStickerNode:AnimatedStickerNode",
+    "//submodules/TelegramAnimatedStickerNode:TelegramAnimatedStickerNode",
 ]
 #
 # MARK: Swiftgram

@@ -1,5 +1,6 @@
 import SGSimpleSettings // MARK: Swiftgram
 import Foundation
+import SGTrollPrivacy
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -256,6 +257,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     var displayPremiumIntro: ((UIView, PeerEmojiStatus?, Signal<(TelegramMediaFile, LoadedStickerPack)?, NoError>, Bool) -> Void)?
     var displayStatusPremiumIntro: (() -> Void)?
+    var openTrollGhostMenu: (() -> Void)?
+    private var trollGhostLabel: UILabel?
+    private var trollPrivacyObserver: NSObjectProtocol?
     var displayUniqueGiftInfo: ((UIView, String) -> Void)?
     var openUniqueGift: ((UIView, String) -> Void)?
     
@@ -462,6 +466,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     deinit {
         self.emojiStatusPackDisposable.dispose()
+        if let trollPrivacyObserver = self.trollPrivacyObserver {
+            NotificationCenter.default.removeObserver(trollPrivacyObserver)
+        }
     }
     
     /// VoiceOver: the avatar, name and status (with the buttons, in `PeerInfoHeaderRegularContentNode`), then the gifts
@@ -488,6 +495,20 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let phoneGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.handlePhoneLongPress(_:)))
         self.subtitleNodeRawContainer.view.addGestureRecognizer(phoneGestureRecognizer)
+        
+        // TrollGram: tapping the own status opens the Ghost Mode menu.
+        if self.isSettings || self.isMyProfile {
+            let ghostGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.handleTrollStatusTap))
+            self.subtitleNodeRawContainer.view.addGestureRecognizer(ghostGestureRecognizer)
+            
+            self.trollPrivacyObserver = NotificationCenter.default.addObserver(forName: TrollPrivacyRuntime.didChangeNotification, object: nil, queue: .main, using: { [weak self] _ in
+                self?.requestUpdateLayout?(false)
+            })
+        }
+    }
+    
+    @objc private func handleTrollStatusTap() {
+        self.openTrollGhostMenu?()
     }
     
     @objc private func handleUsernameLongPress(_ gestureRecognizer: UILongPressGestureRecognizer) {
@@ -2173,6 +2194,27 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 transition.updateFrameAdditiveToCenter(node: self.usernameNodeContainer, frame: CGRect(origin: usernameCenter, size: CGSize()).offsetBy(dx: 0.0, dy: titleOffset))
             }
             transition.updatePosition(node: self.subtitleNode, position: CGPoint(x: 0.0, y: subtitleOffset))
+            
+            // TrollGram: the "ghost mode" line under the own status.
+            if (self.isSettings || self.isMyProfile) && TrollPrivacyOptions.flag("tg_privacy_ghost_mode") {
+                let ghostLabel: UILabel
+                if let current = self.trollGhostLabel {
+                    ghostLabel = current
+                } else {
+                    ghostLabel = UILabel()
+                    ghostLabel.text = "👻 режим призрака"
+                    ghostLabel.font = Font.regular(14.0)
+                    ghostLabel.textAlignment = .center
+                    self.trollGhostLabel = ghostLabel
+                    self.subtitleNodeContainer.view.addSubview(ghostLabel)
+                }
+                ghostLabel.textColor = presentationData.theme.list.itemSecondaryTextColor
+                ghostLabel.frame = CGRect(x: -150.0, y: subtitleSize.height / 2.0 + 1.0, width: 300.0, height: 18.0)
+                ghostLabel.alpha = (state.isEditing || self.isAvatarExpanded) ? 0.0 : max(0.0, 1.0 - titleCollapseFraction * 2.0)
+            } else if let ghostLabel = self.trollGhostLabel {
+                self.trollGhostLabel = nil
+                ghostLabel.removeFromSuperview()
+            }
             transition.updateFrame(node: self.panelSubtitleNode, frame: CGRect(origin: CGPoint(x: 0.0, y: panelSubtitleOffset - 1.0), size: CGSize()))
             transition.updateFrame(node: self.usernameNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
             transition.updateSublayerTransformScaleAdditive(node: self.titleNodeContainer, scale: titleScale)
@@ -2599,6 +2641,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             } else {
                 if self.isAvatarExpanded {
                     resolvedHeight -= currentSavedMusic != nil ? 20.0 : 21.0
+                } else if TrollPrivacyOptions.flag("tg_privacy_ghost_mode") {
+                    resolvedHeight += 20.0
                 }
             }
         }
@@ -2949,6 +2993,13 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 }
             default:
                 break
+            }
+        }
+        
+        if (self.isSettings || self.isMyProfile) && !(self.state?.isEditing ?? false) {
+            let statusBounds = self.subtitleNodeRawContainer.bounds.insetBy(dx: -12.0, dy: -8.0)
+            if statusBounds.contains(self.view.convert(point, to: self.subtitleNodeRawContainer.view)) {
+                return self.subtitleNodeRawContainer.view
             }
         }
         

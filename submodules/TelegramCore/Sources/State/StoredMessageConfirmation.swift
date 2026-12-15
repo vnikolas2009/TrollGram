@@ -222,10 +222,13 @@ func deleteStoredMessagesAsReceivedDeletion(transaction: Transaction, mediaBox: 
     }
 
     if !regularIds.isEmpty {
+        // TrollGram Anti-Delete.
+        let keptResourceIds = trollArchiveDeletedMessages(transaction: transaction, ids: regularIds)
         var resourceIds: [MediaResourceId] = []
         transaction.deleteMessages(regularIds, forEachMedia: { media in
             addMessageMediaResourceIdsToRemove(media: media, resourceIds: &resourceIds)
         })
+        resourceIds.removeAll(where: { keptResourceIds.contains($0) })
         if !resourceIds.isEmpty {
             let _ = mediaBox.removeCachedResources(Array(Set(resourceIds)), force: true).start()
         }

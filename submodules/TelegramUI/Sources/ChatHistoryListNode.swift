@@ -5872,14 +5872,15 @@ private func trollGhostEntries(_ entries: [ChatHistoryEntry], view: MessageHisto
             messagePeers[author.id] = author
         }
         let flags: MessageFlags = archivedEntry.authorId == accountPeerId.toInt64() ? [] : [.Incoming]
+        let media = archivedEntry.decodedMedia()
         let message = EngineRawMessage(
             // The high bit keeps ghosts clear of Postbox's sequential stable ids.
             stableId: 0x80000000 | UInt32(bitPattern: archivedEntry.messageId),
             stableVersion: 0, id: id, globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil,
             timestamp: archivedEntry.date, flags: flags, tags: [], globalTags: [], localTags: [], customTags: [],
             forwardInfo: nil, author: author,
-            text: archivedEntry.text.isEmpty ? "[вложение]" : archivedEntry.text,
-            attributes: [], media: [], peers: messagePeers, associatedMessages: SimpleDictionary(),
+            text: archivedEntry.text.isEmpty && media.isEmpty ? "[вложение]" : archivedEntry.text,
+            attributes: [], media: media, peers: messagePeers, associatedMessages: SimpleDictionary(),
             associatedMessageIds: [], associatedMedia: [:], associatedThreadInfo: nil, associatedStories: [:]
         )
         let ghost: ChatHistoryEntry = .MessageEntry(message, presentationData, true, nil, .none, ChatMessageEntryAttributes())
